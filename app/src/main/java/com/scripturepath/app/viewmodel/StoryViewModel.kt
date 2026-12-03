@@ -16,13 +16,18 @@ import kotlinx.coroutines.launch
 
 data class StoryUiState(
     val character: CharacterEntity? = null,
+    val nextCharacterId: Int? = null,
+    val nextCharacterName: String? = null,
+    val activeChapterRef: String = "",
     val verses: List<VerseItem> = emptyList(),
     val translationName: String = "World English Bible",
     val isLoadingChapter: Boolean = false,
     val chapterError: String? = null,
     val isFromCache: Boolean = false,
     val elapsedSeconds: Int = 0,
-    val isTimerRunning: Boolean = true
+    val isTimerRunning: Boolean = true,
+    val bookmarkedRefs: Set<String> = emptySet(),
+    val snackbarMessage: String? = null
 )
 
 class StoryViewModel(application: Application) : AndroidViewModel(application) {
@@ -33,16 +38,43 @@ class StoryViewModel(application: Application) : AndroidViewModel(application) {
     val uiState: StateFlow<StoryUiState> = _uiState.asStateFlow()
 
     private var timerJob: Job? = null
+    private var characterJob: Job? = null
     private var currentCharacterId: Int? = null
     private var unsavedSeconds: Int = 0
+
+    init {
+        viewModelScope.launch {
+            repo.observeBookmarkedReferences().collect { refs ->
+                _uiState.update { it.copy(bookmarkedRefs = refs.toSet()) }
+            }
+        }
+    }
 
     fun loadCharacter(characterId: Int) {
         if (currentCharacterId == characterId && _uiState.value.character != null) return
         currentCharacterId = characterId
-        viewModelScope.launch {
+        characterJob?.cancel()
+        _uiState.update {
+            it.copy(
+                verses = emptyList(),
+                chapterError = null,
+                activeChapterRef = "",
+                nextCharacterId = null,
+                nextCharacterName = null
+            )
+        }
+        characterJob = viewModelScope.launch {
             repo.observeCharacter(characterId).collect { character ->
                 if (character != null) {
-                    _uiState.update { it.copy(character = character) }
+                    val next = repo.getNextCharacterAfter(character.sortOrder)
+                    _uiState.update {
+                        it.copy(
+                            character = character,
+                            nextCharacterId = next?.id,
+                            nextCharacterName = next?.name,
+                            activeChapterRef = it.activeChapterRef.ifBlank { character.bookAndChapter }
+                        )
+                    }
                     if (_uiState.value.verses.isEmpty() && !_uiState.value.isLoadingChapter) {
                         fetchChapter(character.bookAndChapter)
                     }
@@ -53,12 +85,20 @@ class StoryViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun fetchChapter(reference: String) {
+        val cleanRef = reference.trim()
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoadingChapter = true, chapterError = null) }
-            repo.getChapter(reference)
+            _uiState.update {
+                it.copy(
+                    activeChapterRef = cleanRef,
+                    isLoadingChapter = true,
+                    chapterError = null
+                )
+            }
+            repo.getChapter(cleanRef)
                 .onSuccess { result ->
                     _uiState.update {
                         it.copy(
+                            activeChapterRef = result.reference,
                             verses = result.verses,
                             translationName = result.translationName,
                             isFromCache = result.isFromCache,
@@ -86,14 +126,29 @@ class StoryViewModel(application: Application) : AndroidViewModel(application) {
     fun toggleCompleted() {
         val char = _uiState.value.character ?: return
         viewModelScope.launch {
-            repo.setCharacterCompleted(char.id, !char.isCompleted)
+            val newState = !char.isCompleted
+            repo.setCharacterCompleted(char.id, newState)
+            _uiState.update {
+                it.copy(
+                    snackbarMessage = if (newState) "Marked ${char.name} complete!" else "Marked ${char.name} unread"
+                )
+            }
         }
     }
 
     fun bookmarkVerse(reference: String, text: String) {
         viewModelScope.launch {
-            repo.addBookmark(reference = reference, verseText = text)
+            val saved = repo.toggleBookmark(reference = reference, verseText = text)
+            _uiState.update {
+                it.copy(
+                    snackbarMessage = if (saved) "Saved $reference to bookmarks" else "Removed $reference from bookmarks"
+                )
+            }
         }
+    }
+
+    fun clearSnackbar() {
+        _uiState.update { it.copy(snackbarMessage = null) }
     }
 
     private fun startTimer() {
@@ -125,7 +180,7 @@ class StoryViewModel(application: Application) : AndroidViewModel(application) {
             repo.recordReadingSeconds(
                 seconds = toSave,
                 characterId = currentCharacterId,
-                chapterRef = _uiState.value.character?.bookAndChapter
+                chapterRef = _uiState.value.activeChapterRef.ifBlank { _uiState.value.character?.bookAndChapter }
             )
         }
     }
@@ -140,7 +195,7 @@ class StoryViewModel(application: Application) : AndroidViewModel(application) {
                 repo.recordReadingSeconds(
                     seconds = toSave,
                     characterId = currentCharacterId,
-                    chapterRef = _uiState.value.character?.bookAndChapter
+                    chapterRef = _uiState.value.activeChapterRef.ifBlank { _uiState.value.character?.bookAndChapter }
                 )
             }
         }

@@ -46,10 +46,17 @@ class BibleRepository(
 
     fun observeBookmarks(): Flow<List<BookmarkEntity>> = db.bookmarkDao().observeAll()
 
+    fun observeBookmarkedReferences(): Flow<List<String>> = db.bookmarkDao().observeReferences()
+
     suspend fun ensureSeeded() {
-        if (db.characterDao().count() == 0) {
-            db.characterDao().insertAll(BibleCharacterSeed.characters)
+        db.characterDao().insertAll(BibleCharacterSeed.characters)
+        BibleCharacterSeed.characters.forEach { seed ->
+            db.characterDao().updateSortOrder(seed.id, seed.sortOrder)
         }
+    }
+
+    suspend fun getNextCharacterAfter(sortOrder: Int): CharacterEntity? {
+        return db.characterDao().getNextAfter(sortOrder)
     }
 
     suspend fun getDailyRecommendedCharacter(): CharacterEntity {
@@ -73,7 +80,28 @@ class BibleRepository(
         )
     }
 
+    /**
+     * Toggles a verse bookmark. Returns true if saved, false if removed.
+     */
+    suspend fun toggleBookmark(reference: String, verseText: String, note: String = ""): Boolean {
+        val existing = db.bookmarkDao().getByReference(reference)
+        return if (existing != null) {
+            db.bookmarkDao().deleteByReference(reference)
+            false
+        } else {
+            db.bookmarkDao().insert(
+                BookmarkEntity(
+                    reference = reference,
+                    verseText = verseText,
+                    note = note
+                )
+            )
+            true
+        }
+    }
+
     suspend fun addBookmark(reference: String, verseText: String, note: String = "") {
+        if (db.bookmarkDao().getByReference(reference) != null) return
         db.bookmarkDao().insert(
             BookmarkEntity(
                 reference = reference,
@@ -85,6 +113,18 @@ class BibleRepository(
 
     suspend fun deleteBookmark(id: Long) {
         db.bookmarkDao().deleteById(id)
+    }
+
+    suspend fun cacheAllHeroChapters(onProgress: (completed: Int, total: Int) -> Unit): Pair<Int, Int> {
+        val refs = BibleCharacterSeed.characters.map { it.bookAndChapter }.distinct()
+        var succeeded = 0
+        refs.forEachIndexed { idx, ref ->
+            if (getChapter(ref).isSuccess) {
+                succeeded++
+            }
+            onProgress(idx + 1, refs.size)
+        }
+        return succeeded to refs.size
     }
 
     suspend fun getChapter(reference: String): Result<ChapterResult> {

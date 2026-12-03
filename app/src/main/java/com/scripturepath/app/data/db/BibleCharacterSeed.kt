@@ -26,6 +26,29 @@ object BibleCharacterSeed {
             sortOrder = 1
         ),
         CharacterEntity(
+            id = 27,
+            name = "Cain & Abel",
+            title = "Two Brothers and a Lesson About the Heart",
+            testament = "Old Testament",
+            era = "Beginnings",
+            bookAndChapter = "Genesis 4",
+            additionalRefs = "Hebrews 11; 1 John 3",
+            summary = "Two brothers brought gifts to God, showing how much our attitude matters.",
+            simpleStory = """
+                Adam and Eve had two sons named Cain and Abel. Cain grew fruits and vegetables on a farm, and Abel took care of fluffy sheep.
+
+                One day, both brothers brought a thank-you gift to God. Abel brought his very best lamb with a glad, loving heart. God was happy with Abel's gift.
+
+                Cain did not give with a good heart, and when he saw God was pleased with Abel, Cain got super jealous and angry. God gently warned Cain, "Watch out! Anger is like a wild animal waiting at your door. You must rule over it."
+
+                Sadly, Cain did not listen and hurt his brother Abel. Cain's story reminds us to stop jealousy early and bring our anger to God before it hurts someone we love.
+            """.trimIndent(),
+            lifeLesson = "God cares about our heart and wants us to choose love instead of jealousy.",
+            reflectionQuestion = "What helps you calm down when you start feeling jealous or angry?",
+            estimatedMinutes = 3,
+            sortOrder = 2
+        ),
+        CharacterEntity(
             id = 2,
             name = "Noah",
             title = "The Man Who Built a Giant Boat",
@@ -46,7 +69,7 @@ object BibleCharacterSeed {
             lifeLesson = "Obeying God is always worth it, even when other people do not understand.",
             reflectionQuestion = "When have you had to do the right thing even though others laughed or disagreed?",
             estimatedMinutes = 4,
-            sortOrder = 2
+            sortOrder = 3
         ),
         CharacterEntity(
             id = 3,
@@ -69,7 +92,30 @@ object BibleCharacterSeed {
             lifeLesson = "Faith means taking the first step with God even when you cannot see the whole road.",
             reflectionQuestion = "What is one area in your life where you need to trust God step by step?",
             estimatedMinutes = 4,
-            sortOrder = 3
+            sortOrder = 4
+        ),
+        CharacterEntity(
+            id = 28,
+            name = "Sarah",
+            title = "The Woman Who Laughed With Joy",
+            testament = "Old Testament",
+            era = "Patriarchs",
+            bookAndChapter = "Genesis 21",
+            additionalRefs = "Genesis 18; Hebrews 11",
+            summary = "Sarah waited decades for a baby and learned that nothing is too hard for God.",
+            simpleStory = """
+                Sarah was Abraham's wife. For many, many years, Sarah dreamed of holding her own baby, but she grew old with white hair and still had no children.
+
+                One sunny day, three special visitors stopped by their tent and told Abraham, "Next year, Sarah will have a baby boy!" Sarah was listening from inside the tent and laughed softly to herself—she thought she was way too old!
+
+                God asked kindly, "Is anything too hard for the Lord?"
+
+                Sure enough, the very next year, Sarah held a healthy baby boy in her arms! They named him Isaac, which means "laughter," because God turned her long wait into pure joy.
+            """.trimIndent(),
+            lifeLesson = "Nothing is too hard for God, even when we have waited a very long time.",
+            reflectionQuestion = "What is something you have been waiting and praying for?",
+            estimatedMinutes = 3,
+            sortOrder = 5
         ),
         CharacterEntity(
             id = 4,
@@ -184,7 +230,30 @@ object BibleCharacterSeed {
             lifeLesson = "True courage means trusting God's plan even when it looks strange to others.",
             reflectionQuestion = "What 'big wall' in your life do you need God's help to overcome?",
             estimatedMinutes = 4,
-            sortOrder = 8
+            sortOrder = 10
+        ),
+        CharacterEntity(
+            id = 29,
+            name = "Rahab",
+            title = "The Red Rope of Hope",
+            testament = "Old Testament",
+            era = "Exodus & Law",
+            bookAndChapter = "Joshua 2",
+            additionalRefs = "Joshua 6; Hebrews 11",
+            summary = "Rahab trusted God and hung a red rope in her window to save her family.",
+            simpleStory = """
+                Rahab lived in the giant walled city of Jericho. Before Joshua's army marched around the city, Joshua sent two quiet scouts to look inside Jericho.
+
+                When the king's guards came hunting for the scouts, Rahab hid them safely on her flat roof under bundles of straw! She told them, "I have heard how your God parted the Red Sea. I know He is the real God of heaven and earth."
+
+                The scouts promised to keep Rahab and her whole family safe. "Tie this bright red rope in your window," they said, "and bring everyone you love inside your house."
+
+                When the mighty walls of Jericho fell flat, Rahab's home stood safe—and her whole family joined God's people!
+            """.trimIndent(),
+            lifeLesson = "No matter where you come from, trusting God gives you a brand-new start.",
+            reflectionQuestion = "How can you show brave kindness to someone who needs help today?",
+            estimatedMinutes = 4,
+            sortOrder = 11
         ),
         CharacterEntity(
             id = 9,
@@ -228,7 +297,30 @@ object BibleCharacterSeed {
             lifeLesson = "God does not need big numbers or fancy tools—He just needs people who trust Him.",
             reflectionQuestion = "When you feel small or outnumbered, how can you remember Gideon's 300?",
             estimatedMinutes = 4,
-            sortOrder = 10
+            sortOrder = 13
+        ),
+        CharacterEntity(
+            id = 30,
+            name = "Samson",
+            title = "The Strongest Man Who Learned Where Strength Comes From",
+            testament = "Old Testament",
+            era = "Judges & Kings",
+            bookAndChapter = "Judges 16",
+            additionalRefs = "Judges 13; Judges 14",
+            summary = "Samson had amazing strength from God, and learned that true power comes from trusting Him.",
+            simpleStory = """
+                Before Samson was even born, an angel told his parents that God would give him extraordinary strength to protect his people. As a special promise to God, Samson never cut his hair.
+
+                Samson grew up so strong he could stop a roaring lion with his bare hands and carry heavy city gates up a hill!
+
+                Sadly, Samson made some careless choices. He trusted a woman named Delilah who kept begging to know the secret of his strength. Finally, he told her, and while he slept, his hair was cut and his enemies captured him.
+
+                In prison, Samson prayed humbly to God again. God forgave him and gave him strength one last time to rescue his people.
+            """.trimIndent(),
+            lifeLesson = "Our gifts come from God—staying close to Him keeps us strong and wise.",
+            reflectionQuestion = "What special gift has God given you, and how can you use it wisely?",
+            estimatedMinutes = 4,
+            sortOrder = 14
         ),
         CharacterEntity(
             id = 11,
@@ -251,7 +343,30 @@ object BibleCharacterSeed {
             lifeLesson = "Loyalty and kindness to family are precious in God's eyes.",
             reflectionQuestion = "Who in your family or circle needs your loyalty and help this week?",
             estimatedMinutes = 4,
-            sortOrder = 11
+            sortOrder = 15
+        ),
+        CharacterEntity(
+            id = 31,
+            name = "Hannah",
+            title = "The Mother Who Prayed From Her Heart",
+            testament = "Old Testament",
+            era = "Judges & Kings",
+            bookAndChapter = "1 Samuel 1",
+            additionalRefs = "1 Samuel 2",
+            summary = "Hannah poured out her tears to God in prayer, and God answered with baby Samuel.",
+            simpleStory = """
+                Hannah wanted a child more than anything, and people teased her because she had no babies. Every year she went to God's house with a heavy, aching heart.
+
+                One day, Hannah stood praying so deeply that her lips moved without a sound and tears rolled down her cheeks. She promised God, "Lord, if you give me a baby boy, I will dedicate him to serve you his whole life."
+
+                God heard Hannah's quiet, honest prayer! Soon she had a baby boy and named him Samuel, which means "God has heard."
+
+                Hannah kept her promise with a joyful song of thanks, and Samuel grew up to be one of the greatest leaders in the Bible.
+            """.trimIndent(),
+            lifeLesson = "God hears every quiet prayer and cares deeply about our tears.",
+            reflectionQuestion = "What is one honest prayer you can share with God today?",
+            estimatedMinutes = 3,
+            sortOrder = 16
         ),
         CharacterEntity(
             id = 12,
@@ -433,7 +548,28 @@ object BibleCharacterSeed {
             lifeLesson = "When God forgives us, we can joyfully say 'Here I am!' to help others.",
             reflectionQuestion = "What is one way you can say 'Here I am, send me' to help someone today?",
             estimatedMinutes = 3,
-            sortOrder = 19
+            sortOrder = 25
+        ),
+        CharacterEntity(
+            id = 32,
+            name = "Jeremiah",
+            title = "The Young Prophet With a Caring Heart",
+            testament = "Old Testament",
+            era = "Prophets & Exile",
+            bookAndChapter = "Jeremiah 1",
+            additionalRefs = "Jeremiah 29; Lamentations 3",
+            summary = "Jeremiah felt too young to speak for God, but God promised to put His words in his mouth.",
+            simpleStory = """
+                When God called Jeremiah to be His messenger, Jeremiah was still very young. He nervously told God, "I do not know how to speak! I am just a kid!"
+
+                God smiled and said, "Do not say 'I am only a child.' Go wherever I send you, and do not be afraid, because I am with you to protect you."
+
+                Jeremiah loved his city deeply—so much that he cried when people refused to listen to God. Even in hard times, Jeremiah wrote one of the most hopeful promises in the whole Bible: "God has plans to give you hope and a future."
+            """.trimIndent(),
+            lifeLesson = "You are never too young or too small for God to use you for something important.",
+            reflectionQuestion = "How does knowing God has a hopeful plan for you encourage you today?",
+            estimatedMinutes = 3,
+            sortOrder = 26
         ),
         CharacterEntity(
             id = 20,
@@ -479,7 +615,30 @@ object BibleCharacterSeed {
             lifeLesson = "You cannot run away from God's love, and He is always ready to give second chances.",
             reflectionQuestion = "Have you ever tried to avoid doing something you knew was right?",
             estimatedMinutes = 4,
-            sortOrder = 21
+            sortOrder = 28
+        ),
+        CharacterEntity(
+            id = 33,
+            name = "Nehemiah",
+            title = "The Builder Who Fixed the City Walls",
+            testament = "Old Testament",
+            era = "Prophets & Exile",
+            bookAndChapter = "Nehemiah 2",
+            additionalRefs = "Nehemiah 1; Nehemiah 4; Nehemiah 6",
+            summary = "Nehemiah prayed, planned, and rallied families to rebuild Jerusalem's broken walls in 52 days.",
+            simpleStory = """
+                Nehemiah had a good job serving the king in a faraway palace. One day, he heard sad news: the walls of his home city, Jerusalem, were broken down in piles of stone, leaving the people unsafe.
+
+                Nehemiah did not just complain—he prayed! Then he asked the king for permission to go home and rebuild the walls. The king said yes and even gave him wood and supplies!
+
+                Back in Jerusalem, enemies laughed at them and tried to stop the work. Nehemiah told the families, "Do not be afraid! Remember our great God." Everyone worked side by side—parents, kids, and neighbors.
+
+                In just fifty-two days, the whole city wall stood tall and strong again!
+            """.trimIndent(),
+            lifeLesson = "Prayer plus teamwork can rebuild even the biggest broken things.",
+            reflectionQuestion = "What is something around you that you can help fix or make better with others?",
+            estimatedMinutes = 4,
+            sortOrder = 29
         ),
         CharacterEntity(
             id = 22,
@@ -502,7 +661,30 @@ object BibleCharacterSeed {
             lifeLesson = "Saying 'yes' to God, even when His plan surprises us, brings great joy.",
             reflectionQuestion = "How can you trust God when your plans change unexpectedly?",
             estimatedMinutes = 3,
-            sortOrder = 22
+            sortOrder = 30
+        ),
+        CharacterEntity(
+            id = 34,
+            name = "John the Baptist",
+            title = "The Voice Getting People Ready for Jesus",
+            testament = "New Testament",
+            era = "Gospels",
+            bookAndChapter = "Matthew 3",
+            additionalRefs = "Luke 1; John 1",
+            summary = "John lived simply in the desert and pointed everyone straight to Jesus.",
+            simpleStory = """
+                John was Jesus' older cousin, and he lived a very simple life out in the desert wearing camel-hair clothes and eating wild honey!
+
+                Crowds walked all the way out to the Jordan River to hear John preach. He told people, "Turn back to God! Be kind, share your extra coat and food, and get your hearts ready—someone much greater than me is coming!"
+
+                One day, Jesus Himself walked down to the river to be baptized by John. When Jesus came up out of the water, the sky opened, God's Spirit came down like a gentle dove, and God's voice said, "This is my beloved Son!"
+
+                John was thrilled to point everyone to Jesus and say, "He must become greater, and I must become less."
+            """.trimIndent(),
+            lifeLesson = "The best kind of leadership points people to Jesus instead of ourselves.",
+            reflectionQuestion = "How can your words or actions point someone toward Jesus this week?",
+            estimatedMinutes = 4,
+            sortOrder = 31
         ),
         CharacterEntity(
             id = 23,
@@ -525,7 +707,53 @@ object BibleCharacterSeed {
             lifeLesson = "Jesus loves you more than you can imagine and invites you to follow Him every day.",
             reflectionQuestion = "What is your favorite story about how Jesus showed love to someone?",
             estimatedMinutes = 5,
-            sortOrder = 23
+            sortOrder = 32
+        ),
+        CharacterEntity(
+            id = 35,
+            name = "Mary & Martha",
+            title = "Choosing Time With Jesus",
+            testament = "New Testament",
+            era = "Gospels",
+            bookAndChapter = "Luke 10",
+            additionalRefs = "John 11; John 12",
+            summary = "Two sisters welcomed Jesus into their home and learned that listening to Him comes first.",
+            simpleStory = """
+                Two sisters named Mary and Martha invited Jesus to visit their home for dinner.
+
+                Martha hurried around the kitchen cooking, sweeping, and trying to make everything perfect. Meanwhile, her sister Mary sat right down at Jesus' feet, soaking up every single word He spoke.
+
+                Martha got stressed and asked Jesus, "Lord, don't you care that my sister left me to do all the work? Tell her to help me!"
+
+                Jesus answered gently, "Martha, Martha, you are worried and upset about so many things. Only one thing really matters—and Mary has chosen the best part: spending time with me."
+            """.trimIndent(),
+            lifeLesson = "Working hard is good, but slowing down to spend quiet time with Jesus matters most.",
+            reflectionQuestion = "What busy thing can you pause for 10 minutes today so you can rest with God?",
+            estimatedMinutes = 3,
+            sortOrder = 33
+        ),
+        CharacterEntity(
+            id = 36,
+            name = "Zacchaeus",
+            title = "The Short Man in the Sycamore Tree",
+            testament = "New Testament",
+            era = "Gospels",
+            bookAndChapter = "Luke 19",
+            additionalRefs = "Luke 15",
+            summary = "Zacchaeus climbed a tree just to see Jesus, and Jesus' kindness changed his whole life.",
+            simpleStory = """
+                Zacchaeus was a rich tax collector who had cheated many people out of their money. Because of that, nobody liked him and he had no friends.
+
+                One day, Jesus walked through Jericho, and a huge crowd packed the street. Zacchaeus was too short to see over everyone's heads! So he ran ahead and climbed right up into a big sycamore tree.
+
+                When Jesus reached the tree, He stopped, looked straight up, and smiled: "Zacchaeus, hurry down! I am coming to your house today!"
+
+                Zacchaeus was so touched by Jesus' love that he promised, "I will give half of everything I own to the poor, and if I cheated anyone, I will pay them back four times as much!"
+            """.trimIndent(),
+            lifeLesson = "Jesus' kindness has the power to turn a selfish heart into a generous one.",
+            reflectionQuestion = "Is there someone who feels left out that you can welcome with kindness today?",
+            estimatedMinutes = 4,
+            sortOrder = 34
         ),
         CharacterEntity(
             id = 24,
@@ -537,7 +765,7 @@ object BibleCharacterSeed {
             additionalRefs = "Luke 5; John 21; Acts 2",
             summary = "Peter made mistakes, but Jesus forgave him and made him a bold leader.",
             simpleStory = """
-                Peter was a loud,energetic fisherman. When Jesus said, "Follow me," Peter dropped his nets right away!
+                Peter was a loud, energetic fisherman. When Jesus said, "Follow me," Peter dropped his nets right away!
 
                 One windy night on the lake, Jesus came walking on top of the water. Peter called out, "Lord, if it is you, tell me to come to you on the water!" Jesus said, "Come." Peter stepped out of the boat and actually walked on water! When he looked at the big waves, he got scared and started sinking, but Jesus reached out and caught him.
 
@@ -548,7 +776,30 @@ object BibleCharacterSeed {
             lifeLesson = "Keep your eyes on Jesus, and remember that He forgives you when you fall.",
             reflectionQuestion = "What distracts you from keeping your eyes on Jesus?",
             estimatedMinutes = 4,
-            sortOrder = 24
+            sortOrder = 35
+        ),
+        CharacterEntity(
+            id = 37,
+            name = "Stephen",
+            title = "The Helper With a Shining Face",
+            testament = "New Testament",
+            era = "Early Church",
+            bookAndChapter = "Acts 7",
+            additionalRefs = "Acts 6",
+            summary = "Stephen served the poor with joy and forgave even the people who hurt him.",
+            simpleStory = """
+                In the early church, Stephen was chosen to make sure hungry widows and families had enough food every day. He was full of wisdom, kindness, and God's Spirit.
+
+                Some angry leaders did not like Stephen talking about Jesus and put him on trial. Even in danger, Stephen's face looked peaceful—just like an angel!
+
+                Stephen boldly told the whole story of God's faithfulness from Abraham to Jesus. When the angry crowd threw stones at him, Stephen looked up, saw Jesus standing in heaven, and prayed, "Lord, please forgive them!"
+
+                Stephen's brave love planted a seed in a young man watching nearby—a man named Saul, who later became the apostle Paul!
+            """.trimIndent(),
+            lifeLesson = "Serving others humbly and forgiving people shows the world what Jesus is like.",
+            reflectionQuestion = "How can you respond with peace and grace when someone is unkind to you?",
+            estimatedMinutes = 4,
+            sortOrder = 36
         ),
         CharacterEntity(
             id = 25,
@@ -571,7 +822,70 @@ object BibleCharacterSeed {
             lifeLesson = "Nobody is too far gone for Jesus to change their heart.",
             reflectionQuestion = "How has knowing Jesus changed the way you treat other people?",
             estimatedMinutes = 4,
-            sortOrder = 25
+            sortOrder = 37
+        ),
+        CharacterEntity(
+            id = 38,
+            name = "Barnabas",
+            title = "The Son of Encouragement",
+            testament = "New Testament",
+            era = "Early Church",
+            bookAndChapter = "Acts 11",
+            additionalRefs = "Acts 4; Acts 9; Acts 13",
+            summary = "Barnabas believed in people when everyone else was afraid of them.",
+            simpleStory = """
+                Barnabas was so kind and cheerful that his friends gave him a nickname that meant "Son of Encouragement"! When people in the church were poor, Barnabas sold a piece of land to help feed them.
+
+                After Paul started following Jesus, everyone was still scared of him because of his past. But Barnabas walked right up, put his arm around Paul, and introduced him to the church as a real friend.
+
+                Later, when a young helper named Mark made a mistake and quit a trip early, Barnabas gave Mark a second chance too—and Mark later wrote the Gospel of Mark!
+            """.trimIndent(),
+            lifeLesson = "One encouraging friend who believes in people can change the world.",
+            reflectionQuestion = "Who can you encourage or give a second chance to today?",
+            estimatedMinutes = 3,
+            sortOrder = 38
+        ),
+        CharacterEntity(
+            id = 39,
+            name = "Priscilla & Aquila",
+            title = "The Tentmakers Who Taught About Jesus",
+            testament = "New Testament",
+            era = "Early Church",
+            bookAndChapter = "Acts 18",
+            additionalRefs = "Romans 16; 1 Corinthians 16",
+            summary = "A husband-and-wife team opened their home and workshop to teach others about Jesus.",
+            simpleStory = """
+                Priscilla and Aquila were a married couple who sewed strong tents for a living. When Paul arrived in their city of Corinth, they invited him to stay in their home and work right beside them!
+
+                Everywhere they moved, they turned their living room into a warm, welcoming church where neighbors could eat together and learn about Jesus.
+
+                One day they heard a talented speaker named Apollos who loved God but did not yet know the whole story of Jesus. Instead of embarrassing him in public, Priscilla and Aquila kindly invited him home and gently explained God's way even more clearly.
+            """.trimIndent(),
+            lifeLesson = "God uses everyday work and welcoming homes to share His love.",
+            reflectionQuestion = "How can you use your everyday skills or home to bless someone else?",
+            estimatedMinutes = 3,
+            sortOrder = 39
+        ),
+        CharacterEntity(
+            id = 40,
+            name = "Timothy",
+            title = "The Young Leader Who Never Let Age Stop Him",
+            testament = "New Testament",
+            era = "Early Church",
+            bookAndChapter = "2 Timothy 1",
+            additionalRefs = "1 Timothy 4; Acts 16",
+            summary = "Taught by his mother and grandmother, young Timothy became a brave pastor.",
+            simpleStory = """
+                Timothy grew up learning Bible stories from his mother, Eunice, and his grandmother, Lois. When Paul met young Timothy, he saw how much everyone respected Timothy's kind heart.
+
+                Paul invited Timothy to travel with him and later asked him to lead a big church. Timothy sometimes felt shy and nervous because he was much younger than many people in the church.
+
+                Paul wrote him a famous letter to cheer him on: "Do not let anyone look down on you because you are young! Set an example in how you speak, how you live, how you love, and how you trust God."
+            """.trimIndent(),
+            lifeLesson = "You do not have to wait until you are older to be a shining example of love and faith.",
+            reflectionQuestion = "In what one way—words, kindness, or faith—can you be a good example today?",
+            estimatedMinutes = 3,
+            sortOrder = 40
         ),
         CharacterEntity(
             id = 26,
@@ -594,7 +908,9 @@ object BibleCharacterSeed {
             lifeLesson = "No matter how hard today feels, God's story ends with joy, peace, and no more tears.",
             reflectionQuestion = "What are you most looking forward to about God's forever home?",
             estimatedMinutes = 4,
-            sortOrder = 26
+            sortOrder = 40
         )
-    )
+    ).mapIndexed { index, character ->
+        character.copy(sortOrder = index + 1)
+    }
 }

@@ -25,8 +25,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,8 +50,20 @@ fun BibleBrowserScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
     var bookMenuExpanded by remember { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }
 
-    Column(modifier = modifier.fillMaxSize()) {
+    LaunchedEffect(state.snackbarMessage) {
+        state.snackbarMessage?.let { msg ->
+            snackbarHostState.showSnackbar(msg)
+            viewModel.clearSnackbar()
+        }
+    }
+
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        snackbarHost = { SnackbarHost(snackbarHostState) }
+    ) { innerPadding ->
+    Column(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
         // Book & Chapter Selector Bar
         Row(
             modifier = Modifier
@@ -134,14 +150,17 @@ fun BibleBrowserScreen(
                         )
                     }
                     items(state.verses, key = { it.verse }) { verse ->
+                        val verseRef = "${state.selectedBook.name} ${state.selectedChapter}:${verse.verse}"
                         VerseCard(
                             verseNumber = verse.verse,
                             text = verse.text,
+                            isBookmarked = state.bookmarkedRefs.contains(verseRef),
                             onBookmark = { viewModel.bookmarkVerse(verse) }
                         )
                     }
                 }
             }
         }
+    }
     }
 }

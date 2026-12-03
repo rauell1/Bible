@@ -1,5 +1,6 @@
 package com.scripturepath.app.ui.screens
 
+import android.speech.tts.TextToSpeech
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,56 +13,119 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.scripturepath.app.ui.components.LiveReadingTimerPill
 import com.scripturepath.app.ui.components.VerseCard
 import com.scripturepath.app.viewmodel.StoryViewModel
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StoryReaderScreen(
     characterId: Int,
     viewModel: StoryViewModel,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onOpenNextCharacter: (Int) -> Unit = {}
 ) {
     LaunchedEffect(characterId) {
         viewModel.loadCharacter(characterId)
     }
 
     val state by viewModel.uiState.collectAsState()
-    var selectedTab by remember { mutableIntStateOf(0) }
+    var selectedTab by remember(characterId) { mutableIntStateOf(0) }
     val hero = state.character
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    val context = LocalContext.current
+    var isSpeaking by remember { mutableStateOf(false) }
+    var ttsReady by remember { mutableStateOf(false) }
+    val tts = remember(context) {
+        var instance: TextToSpeech? = null
+        instance = TextToSpeech(context.applicationContext) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                instance?.language = Locale.US
+                ttsReady = true
+            }
+        }
+        instance
+    }
+
+    DisposableEffect(tts) {
+        onDispose {
+            tts.stop()
+            tts.shutdown()
+        }
+    }
+
+    LaunchedEffect(characterId, selectedTab) {
+        if (isSpeaking) {
+            tts.stop()
+            isSpeaking = false
+        }
+    }
+
+    LaunchedEffect(state.snackbarMessage) {
+        state.snackbarMessage?.let { msg ->
+            snackbarHostState.showSnackbar(msg)
+            viewModel.clearSnackbar()
+        }
+    }
+
+    val activeRef = state.activeChapterRef.ifBlank { hero?.bookAndChapter.orEmpty() }
+    val relatedRefs = remember(hero?.bookAndChapter, hero?.additionalRefs) {
+        if (hero == null) {
+            emptyList()
+        } else {
+            val extras = hero.additionalRefs
+                .split(";")
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+            (listOf(hero.bookAndChapter) + extras).distinct()
+        }
+    }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = {
@@ -76,6 +140,30 @@ fun StoryReaderScreen(
                     }
                 },
                 actions = {
+                    if (ttsReady && hero != null) {
+                        IconButton(
+                            onClick = {
+                                if (isSpeaking) {
+                                    tts.stop()
+                                    isSpeaking = false
+                                } else {
+                                    val spokenText = if (selectedTab == 0) {
+                                        "${hero.name}. ${hero.title}. ${hero.simpleStory}. Life lesson: ${hero.lifeLesson}"
+                                    } else {
+                                        state.verses.joinToString(" ") { it.text }
+                                            .ifBlank { hero.simpleStory }
+                                    }
+                                    tts.speak(spokenText.take(3800), TextToSpeech.QUEUE_FLUSH, null, "story_tts")
+                                    isSpeaking = true
+                                }
+                            }
+                        ) {
+                            Icon(
+                                imageVector = if (isSpeaking) Icons.Default.Stop else Icons.AutoMirrored.Filled.VolumeUp,
+                                contentDescription = if (isSpeaking) "Stop reading aloud" else "Read aloud"
+                            )
+                        }
+                    }
                     LiveReadingTimerPill(
                         elapsedSeconds = state.elapsedSeconds,
                         isRunning = state.isTimerRunning,
@@ -112,7 +200,7 @@ fun StoryReaderScreen(
                 Tab(
                     selected = selectedTab == 1,
                     onClick = { selectedTab = 1 },
-                    text = { Text("Unedited Bible (${hero.bookAndChapter})") }
+                    text = { Text("Unedited Bible ($activeRef)") }
                 )
             }
 
@@ -130,10 +218,32 @@ fun StoryReaderScreen(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "${hero.testament} • ${hero.era} • Also see: ${hero.additionalRefs}",
+                            text = "${hero.testament} • ${hero.era} • ${hero.estimatedMinutes} min read",
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                    }
+
+                    if (relatedRefs.isNotEmpty()) {
+                        item {
+                            Text(
+                                text = "Tap a chapter to read the unedited Bible text:",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                items(relatedRefs, key = { it }) { ref ->
+                                    AssistChip(
+                                        onClick = {
+                                            viewModel.fetchChapter(ref)
+                                            selectedTab = 1
+                                        },
+                                        label = { Text(ref) }
+                                    )
+                                }
+                            }
+                        }
                     }
 
                     item {
@@ -215,6 +325,21 @@ fun StoryReaderScreen(
                             }
                         }
                     }
+
+                    val nextId = state.nextCharacterId
+                    val nextName = state.nextCharacterName
+                    if (nextId != null && nextName != null) {
+                        item {
+                            FilledTonalButton(
+                                onClick = { onOpenNextCharacter(nextId) },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("Next Hero: $nextName")
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
+                            }
+                        }
+                    }
                 }
             } else {
                 when {
@@ -239,7 +364,7 @@ fun StoryReaderScreen(
                                     style = MaterialTheme.typography.bodyLarge
                                 )
                                 Spacer(modifier = Modifier.height(12.dp))
-                                Button(onClick = { viewModel.fetchChapter(hero.bookAndChapter) }) {
+                                Button(onClick = { viewModel.fetchChapter(activeRef) }) {
                                     Text("Retry")
                                 }
                             }
@@ -251,23 +376,34 @@ fun StoryReaderScreen(
                             contentPadding = PaddingValues(16.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
+                            if (relatedRefs.size > 1) {
+                                item {
+                                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        items(relatedRefs, key = { it }) { ref ->
+                                            AssistChip(
+                                                onClick = { viewModel.fetchChapter(ref) },
+                                                label = { Text(ref) }
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                             item {
                                 Text(
-                                    text = "${hero.bookAndChapter} (${state.translationName})" +
+                                    text = "$activeRef (${state.translationName})" +
                                         if (state.isFromCache) " • Offline" else "",
                                     style = MaterialTheme.typography.labelLarge,
                                     color = MaterialTheme.colorScheme.primary
                                 )
                             }
                             items(state.verses, key = { it.verse }) { verse ->
+                                val verseRef = "$activeRef:${verse.verse}"
                                 VerseCard(
                                     verseNumber = verse.verse,
                                     text = verse.text,
+                                    isBookmarked = state.bookmarkedRefs.contains(verseRef),
                                     onBookmark = {
-                                        viewModel.bookmarkVerse(
-                                            "${hero.bookAndChapter}:${verse.verse}",
-                                            verse.text
-                                        )
+                                        viewModel.bookmarkVerse(verseRef, verse.text)
                                     }
                                 )
                             }

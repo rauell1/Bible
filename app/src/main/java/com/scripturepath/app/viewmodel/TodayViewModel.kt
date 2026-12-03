@@ -5,7 +5,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.scripturepath.app.ScripturePathApp
 import com.scripturepath.app.data.db.CharacterEntity
-import com.scripturepath.app.data.prefs.UserSettings
+import com.scripturepath.app.data.repository.BibleRepository
+import com.scripturepath.app.data.repository.StreakCalculator
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -20,7 +21,7 @@ data class TodayUiState(
     val dailyGoalMinutes: Int = 10,
     val streakDays: Int = 0,
     val completedCount: Int = 0,
-    val totalCount: Int = 26
+    val totalCount: Int = 40
 )
 
 class TodayViewModel(application: Application) : AndroidViewModel(application) {
@@ -56,6 +57,6 @@ class TodayViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun calculateStreak(datesDesc: List<String>): Int {
-        return datesDesc.size.coerceAtMost(365)
+        return StreakCalculator.calculate(datesDesc, BibleRepository.todayIso())
     }
 }

@@ -45,19 +45,20 @@ If you have [Android Platform Tools (`adb`)](https://developer.android.com/tools
 
 ## Key Features
 
-1. **Dual-Mode Reader (Simple Story ↔ Unedited Bible)**
-   - **Simple Story Tab**: Clear, Grade-2-friendly narrative for key Bible figures from Genesis to Revelation, complete with a **Life Lesson** and **Think About It** reflection prompt.
-   - **Unedited Bible Tab**: Reads the authentic, unedited chapter (World English Bible) and automatically caches it in Room for offline reading.
+1. **Dual-Mode Interactive Reader (Simple Story ↔ Unedited Bible)**
+   - **Simple Story Tab**: Clear, Grade-2-friendly narrative for 40 Bible figures from Genesis to Revelation, complete with **clickable related scripture chips**, a **Life Lesson**, **Think About It** reflection prompt, **Next Hero** flow, and **offline Read-Aloud (Text-to-Speech)**.
+   - **Unedited Bible Tab**: Reads the authentic, unedited chapter (World English Bible) and automatically caches it in Room for offline reading, with instant bookmark toggle feedback.
 2. **Genesis to Revelation Character Timeline (`Heroes`)**
-   - 26 major Bible figures in chronological order—from **Adam & Eve**, **Noah**, **Abraham**, **Joseph**, **Moses**, **Ruth**, **David**, **Esther**, and **Daniel** to **Mary**, **Jesus**, **Peter**, **Paul**, and **John**.
+   - **40 major Bible figures** in chronological order—from **Adam & Eve**, **Cain & Abel**, **Noah**, **Abraham**, **Sarah**, **Joseph**, **Moses**, **Rahab**, **Ruth**, **Hannah**, **David**, **Esther**, **Nehemiah**, and **Daniel** to **John the Baptist**, **Mary**, **Jesus**, **Zacchaeus**, **Peter**, **Stephen**, **Paul**, **Barnabas**, **Timothy**, and **John**.
    - Searchable and filterable by Old Testament, New Testament, or Unread.
 3. **Full 66-Book Unedited Bible Browser (`Bible`)**
    - Browse any book and chapter from Genesis to Revelation with verse bookmarking and automatic offline caching.
-4. **Daily Reading Goals, Live Timer & Milestones (`Today` & `Milestones`)**
-   - Set a daily reading target (5–60 minutes), track progress with a live reading timer pill, build daily streaks, and unlock milestones.
-   - Customize text size, reading theme (**Warm Parchment Light**, **Deep Midnight Dark**, or **System**), and daily 7:00 PM WorkManager reminders.
+4. **Daily Reading Goals, True Streaks, Live Timer & Offline Pack (`Today` & `Milestones`)**
+   - Set a daily reading target (5–60 minutes), track progress with a live reading timer pill, build true consecutive-day streaks, and unlock milestones.
+   - Customize text size, reading theme (**Warm Parchment Light**, **Deep Midnight Dark**, or **System**), **custom daily reminder time** (with Android 13+ notification permission flow), and **one-tap Offline Bible Pack** download.
+   - Adaptive UI with a bottom navigation bar on phones and a `NavigationRail` + centered reading column on tablets/foldables/landscape.
 5. **In-App GitHub Releases Auto-Updater & About Section**
-   - Checks `rauell1/Bible` GitHub Releases, compares SemVer (`tag_name` vs `versionName`), guides unknown-source permission on Android 8+, and downloads & installs the signed universal APK via `FileProvider`.
+   - Automatically checks `rauell1/Bible` GitHub Releases on launch (and on demand), shows download progress, guides unknown-source permission on Android 8+, and installs the signed universal APK via `FileProvider`.
 
 ---
 

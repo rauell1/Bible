@@ -20,7 +20,9 @@ data class BibleUiState(
     val translationName: String = "World English Bible",
     val isLoading: Boolean = false,
     val error: String? = null,
-    val isFromCache: Boolean = false
+    val isFromCache: Boolean = false,
+    val bookmarkedRefs: Set<String> = emptySet(),
+    val snackbarMessage: String? = null
 )
 
 class BibleViewModel(application: Application) : AndroidViewModel(application) {
@@ -31,6 +33,11 @@ class BibleViewModel(application: Application) : AndroidViewModel(application) {
     val uiState: StateFlow<BibleUiState> = _uiState.asStateFlow()
 
     init {
+        viewModelScope.launch {
+            repo.observeBookmarkedReferences().collect { refs ->
+                _uiState.update { it.copy(bookmarkedRefs = refs.toSet()) }
+            }
+        }
         loadChapter(BibleCatalog.books.first(), 1)
     }
 
@@ -72,8 +79,17 @@ class BibleViewModel(application: Application) : AndroidViewModel(application) {
         val state = _uiState.value
         val ref = "${state.selectedBook.name} ${state.selectedChapter}:${verse.verse}"
         viewModelScope.launch {
-            repo.addBookmark(reference = ref, verseText = verse.text)
+            val saved = repo.toggleBookmark(reference = ref, verseText = verse.text)
+            _uiState.update {
+                it.copy(
+                    snackbarMessage = if (saved) "Saved $ref to bookmarks" else "Removed $ref from bookmarks"
+                )
+            }
         }
+    }
+
+    fun clearSnackbar() {
+        _uiState.update { it.copy(snackbarMessage = null) }
     }
 }
 

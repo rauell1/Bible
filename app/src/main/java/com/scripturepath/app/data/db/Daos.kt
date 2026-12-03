@@ -29,8 +29,14 @@ interface CharacterDao {
     @Query("UPDATE characters SET isCompleted = :completed WHERE id = :id")
     suspend fun setCompleted(id: Int, completed: Boolean)
 
+    @Query("UPDATE characters SET sortOrder = :sortOrder WHERE id = :id")
+    suspend fun updateSortOrder(id: Int, sortOrder: Int)
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertAll(characters: List<CharacterEntity>)
+
+    @Query("SELECT * FROM characters WHERE sortOrder > :currentOrder ORDER BY sortOrder ASC LIMIT 1")
+    suspend fun getNextAfter(currentOrder: Int): CharacterEntity?
 
     @Query("SELECT COUNT(*) FROM characters")
     suspend fun count(): Int
@@ -68,9 +74,18 @@ interface BookmarkDao {
     @Query("SELECT * FROM bookmarks ORDER BY createdAtMillis DESC")
     fun observeAll(): Flow<List<BookmarkEntity>>
 
+    @Query("SELECT reference FROM bookmarks")
+    fun observeReferences(): Flow<List<String>>
+
+    @Query("SELECT * FROM bookmarks WHERE reference = :reference LIMIT 1")
+    suspend fun getByReference(reference: String): BookmarkEntity?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(bookmark: BookmarkEntity)
 
     @Query("DELETE FROM bookmarks WHERE id = :id")
     suspend fun deleteById(id: Long)
+
+    @Query("DELETE FROM bookmarks WHERE reference = :reference")
+    suspend fun deleteByReference(reference: String)
 }
