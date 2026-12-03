@@ -1,0 +1,76 @@
+package com.scripturepath.app.data.db
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface CharacterDao {
+    @Query("SELECT * FROM characters ORDER BY sortOrder ASC")
+    fun observeAll(): Flow<List<CharacterEntity>>
+
+    @Query("SELECT * FROM characters WHERE id = :id LIMIT 1")
+    fun observeById(id: Int): Flow<CharacterEntity?>
+
+    @Query("SELECT * FROM characters WHERE id = :id LIMIT 1")
+    suspend fun getById(id: Int): CharacterEntity?
+
+    @Query("SELECT * FROM characters WHERE isCompleted = 0 ORDER BY sortOrder ASC LIMIT 1")
+    suspend fun getNextUnread(): CharacterEntity?
+
+    @Query("SELECT COUNT(*) FROM characters WHERE isCompleted = 1")
+    fun observeCompletedCount(): Flow<Int>
+
+    @Query("SELECT COUNT(*) FROM characters")
+    fun observeTotalCount(): Flow<Int>
+
+    @Query("UPDATE characters SET isCompleted = :completed WHERE id = :id")
+    suspend fun setCompleted(id: Int, completed: Boolean)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertAll(characters: List<CharacterEntity>)
+
+    @Query("SELECT COUNT(*) FROM characters")
+    suspend fun count(): Int
+}
+
+@Dao
+interface ChapterCacheDao {
+    @Query("SELECT * FROM chapter_cache WHERE referenceKey = :key LIMIT 1")
+    suspend fun getByReference(key: String): ChapterCacheEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(chapter: ChapterCacheEntity)
+
+    @Query("SELECT COUNT(*) FROM chapter_cache")
+    fun observeCachedCount(): Flow<Int>
+}
+
+@Dao
+interface ReadingSessionDao {
+    @Insert
+    suspend fun insert(session: ReadingSessionEntity)
+
+    @Query("SELECT COALESCE(SUM(secondsRead), 0) FROM reading_sessions WHERE dateIso = :dateIso")
+    fun observeSecondsForDate(dateIso: String): Flow<Int>
+
+    @Query("SELECT COALESCE(SUM(secondsRead), 0) FROM reading_sessions")
+    fun observeTotalSeconds(): Flow<Int>
+
+    @Query("SELECT DISTINCT dateIso FROM reading_sessions ORDER BY dateIso DESC")
+    fun observeActiveDates(): Flow<List<String>>
+}
+
+@Dao
+interface BookmarkDao {
+    @Query("SELECT * FROM bookmarks ORDER BY createdAtMillis DESC")
+    fun observeAll(): Flow<List<BookmarkEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(bookmark: BookmarkEntity)
+
+    @Query("DELETE FROM bookmarks WHERE id = :id")
+    suspend fun deleteById(id: Long)
+}
