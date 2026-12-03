@@ -1,5 +1,7 @@
 package com.scripturepath.app.ui.components
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,6 +30,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -189,6 +192,7 @@ fun UpdateDialog(
 ) {
     when (result) {
         is UpdateCheckResult.UpdateAvailable -> {
+            val context = LocalContext.current
             AlertDialog(
                 onDismissRequest = onDismiss,
                 title = { Text("Update Available: ${result.latestVersion}") },
@@ -198,12 +202,23 @@ fun UpdateDialog(
                     }
                 },
                 confirmButton = {
-                    if (result.apkDownloadUrl != null) {
-                        TextButton(onClick = {
-                            onDownloadAndInstall(result.apkDownloadUrl)
-                            onDismiss()
-                        }) {
-                            Text("Download & Install")
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if (result.releasePageUrl.isNotBlank()) {
+                            TextButton(onClick = {
+                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(result.releasePageUrl))
+                                context.startActivity(intent)
+                                onDismiss()
+                            }) {
+                                Text("GitHub")
+                            }
+                        }
+                        if (result.apkDownloadUrl != null) {
+                            TextButton(onClick = {
+                                onDownloadAndInstall(result.apkDownloadUrl)
+                                onDismiss()
+                            }) {
+                                Text("Download & Install")
+                            }
                         }
                     }
                 },

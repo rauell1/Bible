@@ -2,40 +2,71 @@ name: Release APK
 
 on:
   push:
+    branches:
+      - main
+    paths:
+      - 'app/**'
+      - 'gradle/**'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'gradle.properties'
+  push:
     tags:
       - 'v*.*.*'
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release version tag (e.g. v1.0.1)'
-        required: true
+        description: 'Optional release tag (e.g. v1.1.0). Leave blank to auto-bump patch version.'
+        required: false
         type: string
 
 permissions:
   contents: write
 
+concurrency:
+  group: release-apk
+  cancel-in-progress: false
+
 jobs:
   release:
+    if: "!contains(github.event.head_commit.message, '[skip release]')"
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
 
       - name: Resolve release version
         id: version
         shell: bash
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+          if [ "${{ github.event_name }}" = "push" ] && [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            TAG="${GITHUB_REF_NAME}"
+          elif [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "${{ inputs.tag }}" ]; then
             TAG="${{ inputs.tag }}"
           else
-            TAG="${GITHUB_REF_NAME}"
+            LATEST_TAG=$(git tag --list 'v*.*.*' --sort=-v:refname | head -n 1)
+            if [ -z "$LATEST_TAG" ]; then
+              TAG="v1.0.0"
+            else
+              CLEAN_LATEST="${LATEST_TAG#v}"
+              IFS='.' read -r L_MAJOR L_MINOR L_PATCH <<< "$CLEAN_LATEST"
+              L_MAJOR="${L_MAJOR:-1}"
+              L_MINOR="${L_MINOR:-0}"
+              L_PATCH="${L_PATCH:-0}"
+              TAG="v${L_MAJOR}.${L_MINOR}.$((L_PATCH + 1))"
+            fi
           fi
+
           CLEAN="${TAG#v}"
           IFS='.' read -r MAJOR MINOR PATCH <<< "$CLEAN"
           MAJOR="${MAJOR:-1}"
           MINOR="${MINOR:-0}"
           PATCH="${PATCH:-0}"
           CODE=$(( MAJOR * 10000 + MINOR * 100 + PATCH ))
+
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "name=$CLEAN" >> "$GITHUB_OUTPUT"
           echo "code=$CODE" >> "$GITHUB_OUTPUT"
@@ -128,7 +159,7 @@ jobs:
             2. Tap the downloaded APK file on your phone.
             3. If prompted, allow **"Install unknown apps"** for your browser or Files app, then tap **Install**.
 
-            > **Already installed?** Open **ScripturePath → Milestones → Check for Updates** to download and install this release directly in-app!
+            > **Already installed?** ScripturePath automatically checks GitHub Releases on launch, or open **Milestones → Check for Updates** to download and install this release in-app.
 
             ### Downloads
             - **`ScripturePath-${{ steps.version.outputs.tag }}-universal.apk`** *(Recommended)* — Works on every Android device (Android 7.0+).

@@ -74,23 +74,26 @@ If you have [Android Platform Tools (`adb`)](https://developer.android.com/tools
 
 ## Publishing Future Releases on GitHub
 
-Future releases automatically build signed APKs and appear under [**GitHub Releases**](https://github.com/rauell1/Bible/releases) whenever you do either of the following:
+Future updates automatically appear and become downloadable under [**GitHub Releases**](https://github.com/rauell1/Bible/releases) in **three** ways:
 
-### Method A: Push a Version Tag
+### Method A: Automatic on Every App Push to `main` (Default)
+Whenever changes under `app/` or `gradle/` are pushed or merged to `main`, `.github/workflows/release.yml` automatically bumps the patch version (`v1.0.0` → `v1.0.1` → `v1.0.2`), builds signed APKs, and publishes a new **Latest** GitHub Release. (Include `[skip release]` in a commit message to skip a release.)
+
+### Method B: Push an Explicit Version Tag (Minor / Major Releases)
 ```bash
-git tag v1.0.1
-git push origin v1.0.1
+git tag v1.1.0
+git push origin v1.1.0
 ```
 
-### Method B: Trigger Manually from GitHub
+### Method C: Trigger Manually from GitHub
 1. Open the **Actions** tab → **Release APK** → **Run workflow**.
-2. Enter the new SemVer tag (for example, `v1.0.1`) and click **Run workflow**.
+2. Optionally enter a custom SemVer tag (or leave blank to auto-bump the patch version) and click **Run workflow**.
 
 The workflow (`.github/workflows/release.yml`) automatically:
 1. Computes `versionName` and an incrementing `versionCode` from the tag.
 2. Signs the Release APKs using the repository's configured keystore secrets (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`) so existing users can upgrade in-place without uninstalling.
 3. Packages **`ScripturePath-<tag>-universal.apk`**, **`arm64-v8a`**, **`armeabi-v7a`**, and **`SHA256SUMS.txt`**.
-4. Publishes a new GitHub Release marked as **Latest** so both GitHub visitors and the in-app **Check for Updates** button detect it immediately.
+4. Publishes a new GitHub Release marked as **Latest** so both GitHub visitors and the app's automatic startup update check (plus **Milestones → Check for Updates**) detect and download it immediately.
 
 ---
 
