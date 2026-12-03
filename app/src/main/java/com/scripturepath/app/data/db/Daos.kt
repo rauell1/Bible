@@ -123,3 +123,24 @@ interface BookmarkDao {
     @Query("DELETE FROM bookmarks WHERE reference = :reference")
     suspend fun deleteByReference(reference: String)
 }
+
+@Dao
+interface HeroLearningDao {
+    @Query("SELECT * FROM hero_learning")
+    fun observeAll(): Flow<List<HeroLearningEntity>>
+
+    @Query("SELECT * FROM hero_learning WHERE characterId = :characterId LIMIT 1")
+    fun observeByCharacterId(characterId: Int): Flow<HeroLearningEntity?>
+
+    @Query("SELECT * FROM hero_learning WHERE characterId = :characterId LIMIT 1")
+    suspend fun getByCharacterId(characterId: Int): HeroLearningEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(learning: HeroLearningEntity)
+
+    @Query("SELECT COUNT(*) FROM hero_learning WHERE isQuizMastered = 1")
+    fun observeMasteredCount(): Flow<Int>
+
+    @Query("SELECT COUNT(*) FROM hero_learning WHERE isVerseMemorized = 1")
+    fun observeMemorizedCount(): Flow<Int>
+}

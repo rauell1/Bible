@@ -1,5 +1,6 @@
 package com.scripturepath.app.ui.screens
 
+import android.content.Intent
 import android.speech.tts.TextToSpeech
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -389,7 +390,17 @@ fun BibleBrowserScreen(
                                 verseNumber = verse.verse,
                                 text = verse.text,
                                 isBookmarked = state.bookmarkedRefs.contains(verseRef),
-                                onBookmark = { viewModel.bookmarkVerse(verse) }
+                                onBookmark = { viewModel.bookmarkVerse(verse) },
+                                onShare = {
+                                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                        type = "text/plain"
+                                        putExtra(
+                                            Intent.EXTRA_TEXT,
+                                            "\"${verse.text}\" ($verseRef, ${state.translationName})\n\nShared via ScripturePath"
+                                        )
+                                    }
+                                    context.startActivity(Intent.createChooser(shareIntent, "Share Verse"))
+                                }
                             )
                         }
                     }

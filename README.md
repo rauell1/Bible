@@ -45,16 +45,16 @@ If you have [Android Platform Tools (`adb`)](https://developer.android.com/tools
 
 ## Key Features
 
-1. **Dual-Mode Interactive Reader (Simple Story <-> Unedited Bible)**
-   - **Simple Story Tab**: Elaborate, Biblically faithful, easy-to-read life narratives for 40 Bible figures from Genesis to Revelation, complete with **clickable related scripture chips**, a **Life Lesson**, **Think About It** reflection prompt, **Next Hero** flow, and **offline chunked Read-Aloud (Text-to-Speech)**.
-   - **Unedited Bible Tab**: Reads the authentic, unedited chapter (World English Bible), supports one-tap chapter refresh/update, and automatically caches chapters in Room for offline reading with bookmark toggle feedback.
-2. **Genesis to Revelation Character Timeline (`Heroes`)**
+1. **Dual-Mode Active-Learning Reader (Simple Story <-> Unedited Bible)**
+   - **Simple Story Tab**: Deep 4-part, Biblically faithful life biographies for 40 Bible figures from Genesis to Revelation (600 to 885 words each), with **clickable related scripture chips**, a shareable **Life Lesson**, **Key Memory Verse** with **Tap-to-Hide Practice Mode**, a saved **Personal Reflection Journal**, a **3-question interactive quiz** (120 questions total), clickable **Connected People** links, **Next Hero** flow, and **offline chunked Read-Aloud (Text-to-Speech)**.
+   - **Unedited Bible Tab**: Reads the authentic, unedited chapter (World English Bible), supports one-tap chapter refresh/update, one-tap verse sharing, and automatic Room offline caching with bookmark toggle feedback.
+2. **Genesis to Revelation Character Timeline (`Heroes`) & Era Mastery**
    - **40 major Bible figures** in chronological order, from **Adam & Eve**, **Cain & Abel**, **Noah**, **Abraham**, **Sarah**, **Joseph**, **Moses**, **Rahab**, **Ruth**, **Hannah**, **David**, **Esther**, **Nehemiah**, and **Daniel** to **John the Baptist**, **Mary**, **Jesus**, **Zacchaeus**, **Peter**, **Stephen**, **Paul**, **Barnabas**, **Timothy**, and **John**.
-   - Searchable and filterable by Old Testament, New Testament, or Unread.
+   - Searchable and filterable by Old Testament, New Testament, or Unread, plus **Bible Era Mastery** progress bars across all eras in Milestones.
 3. **Full 66-Book Unedited Bible Browser (`Bible`)**
-   - Searchable bottom-sheet picker for all 66 books (39 Old Testament, 27 New Testament) from Genesis to Revelation, instant **Chapter Grid Picker** to jump to any chapter in one tap, **Refresh/Update Chapter** button, offline Read-Aloud audio, and verse bookmarking.
-4. **Daily Reading Goals, True Streaks, Live Timer & Offline Pack (`Today` & `Milestones`)**
-   - Set a daily reading target (5 to 60 minutes), track progress with a live reading timer pill, build true consecutive-day streaks, and unlock milestones.
+   - Searchable bottom-sheet picker for all 66 books (39 Old Testament, 27 New Testament) from Genesis to Revelation, instant **Chapter Grid Picker** to jump to any chapter in one tap, **Refresh/Update Chapter** button, offline Read-Aloud audio, verse sharing, and verse bookmarking.
+4. **Daily Reading Goals, Daily Recall, True Streaks & Offline Pack (`Today` & `Milestones`)**
+   - Set a daily reading target (5 to 60 minutes), track progress with a live reading timer pill, answer a **Do You Remember?** spaced-repetition card on `Today`, build true consecutive-day streaks, review your **My Reflection Journal**, and unlock mastery badges.
    - Customize text size, reading theme (**Warm Parchment Light**, **Deep Midnight Dark**, or **System**), **custom daily reminder time** (with Android 13+ notification permission flow), and **one-tap Offline Bible Pack** download.
    - Adaptive UI with a bottom navigation bar on phones and a `NavigationRail` plus centered reading column on tablets, foldables, and landscape screens.
 5. **In-App GitHub Releases Auto-Updater & About Section**

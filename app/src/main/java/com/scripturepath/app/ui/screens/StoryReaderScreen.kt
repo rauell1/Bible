@@ -1,6 +1,9 @@
 package com.scripturepath.app.ui.screens
 
+import android.content.Context
+import android.content.Intent
 import android.speech.tts.TextToSpeech
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,9 +24,16 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -35,9 +45,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
@@ -48,17 +60,30 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.scripturepath.app.data.learning.HeroLearningCatalog
+import com.scripturepath.app.data.learning.QuizQuestion
 import com.scripturepath.app.ui.components.LiveReadingTimerPill
 import com.scripturepath.app.ui.components.VerseCard
 import com.scripturepath.app.viewmodel.StoryViewModel
 import java.util.Locale
+
+private fun sharePlainText(context: Context, text: String) {
+    val intent = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_TEXT, text)
+    }
+    context.startActivity(Intent.createChooser(intent, "Share from ScripturePath"))
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -75,7 +100,24 @@ fun StoryReaderScreen(
     val state by viewModel.uiState.collectAsState()
     var selectedTab by remember(characterId) { mutableIntStateOf(0) }
     val hero = state.character
+    val learningPack = state.learningPack
+    val learningProgress = state.learningProgress
     val snackbarHostState = remember { SnackbarHostState() }
+
+    // Local journal draft synced with Room
+    var reflectionDraft by remember(characterId) { mutableStateOf("") }
+    LaunchedEffect(characterId, learningProgress.reflectionNote) {
+        if (reflectionDraft.isEmpty() && learningProgress.reflectionNote.isNotEmpty()) {
+            reflectionDraft = learningProgress.reflectionNote
+        }
+    }
+
+    // Memory verse practice toggle
+    var practiceHideWords by remember(characterId) { mutableStateOf(false) }
+
+    // Interactive quiz selections (questionIndex -> selectedOptionIndex)
+    val selectedAnswers = remember(characterId) { mutableStateMapOf<Int, Int>() }
+    var quizRecorded by remember(characterId) { mutableStateOf(false) }
 
     val context = LocalContext.current
     var isSpeaking by remember { mutableStateOf(false) }
@@ -237,8 +279,12 @@ fun StoryReaderScreen(
                             color = MaterialTheme.colorScheme.primary
                         )
                         Spacer(modifier = Modifier.height(4.dp))
+                        val statusBadge = buildString {
+                            append("${hero.testament} • ${hero.era} • ${hero.estimatedMinutes} min read")
+                            if (learningProgress.isQuizMastered) append(" • Mastered")
+                        }
                         Text(
-                            text = "${hero.testament} • ${hero.era} • ${hero.estimatedMinutes} min read",
+                            text = statusBadge,
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -287,6 +333,7 @@ fun StoryReaderScreen(
                         }
                     }
 
+                    // Life Lesson Card with Share
                     item {
                         Card(
                             modifier = Modifier.fillMaxWidth(),
@@ -296,12 +343,31 @@ fun StoryReaderScreen(
                             shape = RoundedCornerShape(16.dp)
                         ) {
                             Column(modifier = Modifier.padding(16.dp)) {
-                                Text(
-                                    text = "Life Lesson",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                                )
-                                Spacer(modifier = Modifier.height(4.dp))
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "Life Lesson",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                    IconButton(
+                                        onClick = {
+                                            sharePlainText(
+                                                context,
+                                                "Life Lesson from ${hero.name} (${hero.bookAndChapter}):\n\"${hero.lifeLesson}\"\n\nShared via ScripturePath"
+                                            )
+                                        }
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Share,
+                                            contentDescription = "Share life lesson",
+                                            tint = MaterialTheme.colorScheme.onPrimaryContainer
+                                        )
+                                    }
+                                }
                                 Text(
                                     text = hero.lifeLesson,
                                     style = MaterialTheme.typography.bodyLarge,
@@ -311,6 +377,89 @@ fun StoryReaderScreen(
                         }
                     }
 
+                    // Key Memory Verse Card with Tap-to-Hide Practice Mode
+                    if (learningPack != null) {
+                        item {
+                            val displayedVerse = if (practiceHideWords) {
+                                HeroLearningCatalog.maskMemoryVerse(learningPack.memoryVerseText)
+                            } else {
+                                learningPack.memoryVerseText
+                            }
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.7f)
+                                ),
+                                shape = RoundedCornerShape(16.dp)
+                            ) {
+                                Column(modifier = Modifier.padding(16.dp)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = "Key Memory Verse (${learningPack.memoryVerseRef})",
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        IconButton(
+                                            onClick = {
+                                                sharePlainText(
+                                                    context,
+                                                    "\"${learningPack.memoryVerseText}\" (${learningPack.memoryVerseRef})\n\nShared via ScripturePath"
+                                                )
+                                            }
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Share,
+                                                contentDescription = "Share memory verse",
+                                                tint = MaterialTheme.colorScheme.onTertiaryContainer
+                                            )
+                                        }
+                                    }
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Text(
+                                        text = "\"$displayedVerse\"",
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        fontStyle = FontStyle.Italic,
+                                        color = MaterialTheme.colorScheme.onTertiaryContainer
+                                    )
+                                    Spacer(modifier = Modifier.height(12.dp))
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        OutlinedButton(
+                                            onClick = { practiceHideWords = !practiceHideWords },
+                                            modifier = Modifier.weight(1f)
+                                        ) {
+                                            Icon(
+                                                imageVector = if (practiceHideWords) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                                                contentDescription = null
+                                            )
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Text(if (practiceHideWords) "Reveal" else "Practice")
+                                        }
+                                        FilledTonalButton(
+                                            onClick = viewModel::toggleVerseMemorized,
+                                            modifier = Modifier.weight(1f)
+                                        ) {
+                                            Icon(
+                                                imageVector = if (learningProgress.isVerseMemorized) Icons.Filled.Star else Icons.Outlined.StarOutline,
+                                                contentDescription = null
+                                            )
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Text(if (learningProgress.isVerseMemorized) "Memorized" else "Mark Learned")
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Think About It + Personal Reflection Journal
                     item {
                         Card(
                             modifier = Modifier.fillMaxWidth(),
@@ -321,7 +470,7 @@ fun StoryReaderScreen(
                         ) {
                             Column(modifier = Modifier.padding(16.dp)) {
                                 Text(
-                                    text = "Think About It",
+                                    text = "Think About It & My Reflection",
                                     style = MaterialTheme.typography.titleMedium,
                                     color = MaterialTheme.colorScheme.onSecondaryContainer
                                 )
@@ -331,10 +480,85 @@ fun StoryReaderScreen(
                                     style = MaterialTheme.typography.bodyLarge,
                                     color = MaterialTheme.colorScheme.onSecondaryContainer
                                 )
+                                Spacer(modifier = Modifier.height(10.dp))
+                                OutlinedTextField(
+                                    value = reflectionDraft,
+                                    onValueChange = { reflectionDraft = it },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    placeholder = { Text("Write what you learned or how you can apply this today...") },
+                                    minLines = 2,
+                                    maxLines = 5,
+                                    shape = RoundedCornerShape(12.dp)
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Button(
+                                    onClick = { viewModel.saveReflection(reflectionDraft) },
+                                    enabled = reflectionDraft.isNotBlank()
+                                ) {
+                                    Text("Save Reflection")
+                                }
                             }
                         }
                     }
 
+                    // Interactive 3-Question Learning Quiz
+                    if (learningPack != null && learningPack.quiz.isNotEmpty()) {
+                        item {
+                            HeroQuizCard(
+                                questions = learningPack.quiz,
+                                selectedAnswers = selectedAnswers,
+                                bestScore = learningProgress.quizBestScore,
+                                isMastered = learningProgress.isQuizMastered,
+                                onSelectAnswer = { qIndex, optIndex ->
+                                    if (!selectedAnswers.containsKey(qIndex)) {
+                                        selectedAnswers[qIndex] = optIndex
+                                        if (selectedAnswers.size == learningPack.quiz.size && !quizRecorded) {
+                                            quizRecorded = true
+                                            val score = learningPack.quiz.indices.count { i ->
+                                                selectedAnswers[i] == learningPack.quiz[i].correctIndex
+                                            }
+                                            viewModel.recordQuizScore(score, learningPack.quiz.size)
+                                        }
+                                    }
+                                },
+                                onRetry = {
+                                    selectedAnswers.clear()
+                                    quizRecorded = false
+                                }
+                            )
+                        }
+                    }
+
+                    // Connected People in Bible History
+                    if (state.connectedHeroes.isNotEmpty()) {
+                        item {
+                            Column {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        imageVector = Icons.Default.People,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = "Connected People in Bible History",
+                                        style = MaterialTheme.typography.titleMedium
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(8.dp))
+                                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    items(state.connectedHeroes, key = { it.id }) { conn ->
+                                        AssistChip(
+                                            onClick = { onOpenNextCharacter(conn.id) },
+                                            label = { Text(conn.name) }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Completion & Next Hero Controls
                     item {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -450,10 +674,140 @@ fun StoryReaderScreen(
                                     isBookmarked = state.bookmarkedRefs.contains(verseRef),
                                     onBookmark = {
                                         viewModel.bookmarkVerse(verseRef, verse.text)
+                                    },
+                                    onShare = {
+                                        sharePlainText(
+                                            context,
+                                            "\"${verse.text}\" ($verseRef, ${state.translationName})\n\nShared via ScripturePath"
+                                        )
                                     }
                                 )
                             }
                         }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HeroQuizCard(
+    questions: List<QuizQuestion>,
+    selectedAnswers: Map<Int, Int>,
+    bestScore: Int,
+    isMastered: Boolean,
+    onSelectAnswer: (questionIndex: Int, optionIndex: Int) -> Unit,
+    onRetry: () -> Unit
+) {
+    val allAnswered = selectedAnswers.size == questions.size
+    val currentScore = questions.indices.count { i -> selectedAnswers[i] == questions[i].correctIndex }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Default.Quiz,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "Check What You Learned",
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                }
+                if (isMastered || bestScore > 0) {
+                    Text(
+                        text = if (isMastered) "Mastered ($bestScore/${questions.size})" else "Best: $bestScore/${questions.size}",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+
+            questions.forEachIndexed { qIndex, q ->
+                val chosen = selectedAnswers[qIndex]
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "${qIndex + 1}. ${q.question}",
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    q.options.forEachIndexed { optIndex, optionText ->
+                        val isChosen = chosen == optIndex
+                        val isCorrectOption = optIndex == q.correctIndex
+                        val containerColor = when {
+                            chosen == null -> MaterialTheme.colorScheme.surface
+                            isCorrectOption -> MaterialTheme.colorScheme.primaryContainer
+                            isChosen -> MaterialTheme.colorScheme.errorContainer
+                            else -> MaterialTheme.colorScheme.surface.copy(alpha = 0.7f)
+                        }
+                        val borderColor = when {
+                            chosen == null -> MaterialTheme.colorScheme.outlineVariant
+                            isCorrectOption -> MaterialTheme.colorScheme.primary
+                            isChosen -> MaterialTheme.colorScheme.error
+                            else -> MaterialTheme.colorScheme.outlineVariant
+                        }
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(10.dp),
+                            color = containerColor,
+                            border = BorderStroke(1.dp, borderColor),
+                            onClick = { onSelectAnswer(qIndex, optIndex) }
+                        ) {
+                            Text(
+                                text = optionText,
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+                            )
+                        }
+                    }
+                    if (chosen != null) {
+                        Text(
+                            text = if (chosen == q.correctIndex) {
+                                "Correct! ${q.explanation}"
+                            } else {
+                                "Not quite. ${q.explanation}"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (chosen == q.correctIndex) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.error
+                            }
+                        )
+                    }
+                }
+            }
+
+            if (allAnswered) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Score: $currentScore / ${questions.size}",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    OutlinedButton(onClick = onRetry) {
+                        Text("Try Again")
                     }
                 }
             }

@@ -127,28 +127,97 @@ fun MilestonesScreen(
 
             // Stats Summary
             item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    MilestoneBadge(
-                        title = "${state.completedHeroes}/${state.totalHeroes}",
-                        subtitle = "Heroes Read",
-                        unlocked = state.completedHeroes >= 1,
-                        modifier = Modifier.weight(1f)
-                    )
-                    MilestoneBadge(
-                        title = "${totalMinutes}m",
-                        subtitle = "Total Time",
-                        unlocked = totalMinutes >= 10,
-                        modifier = Modifier.weight(1f)
-                    )
-                    MilestoneBadge(
-                        title = "${state.cachedChapters}",
-                        subtitle = "Offline Ch.",
-                        unlocked = state.cachedChapters >= 1,
-                        modifier = Modifier.weight(1f)
-                    )
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        MilestoneBadge(
+                            title = "${state.completedHeroes}/${state.totalHeroes}",
+                            subtitle = "Heroes Read",
+                            unlocked = state.completedHeroes >= 1,
+                            modifier = Modifier.weight(1f)
+                        )
+                        MilestoneBadge(
+                            title = "${state.masteredHeroes}/${state.totalHeroes}",
+                            subtitle = "Quizzes Mastered",
+                            unlocked = state.masteredHeroes >= 1,
+                            modifier = Modifier.weight(1f)
+                        )
+                        MilestoneBadge(
+                            title = "${state.memorizedVerses}/${state.totalHeroes}",
+                            subtitle = "Verses Learned",
+                            unlocked = state.memorizedVerses >= 1,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        MilestoneBadge(
+                            title = "${totalMinutes}m",
+                            subtitle = "Total Time",
+                            unlocked = totalMinutes >= 10,
+                            modifier = Modifier.weight(1f)
+                        )
+                        MilestoneBadge(
+                            title = "${state.cachedChapters}",
+                            subtitle = "Offline Ch.",
+                            unlocked = state.cachedChapters >= 1,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+
+            // Biblical Era Mastery Progress
+            if (state.eraProgress.isNotEmpty()) {
+                item {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                        )
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text(
+                                text = "Bible Era Mastery (Genesis to Revelation)",
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                            state.eraProgress.forEach { era ->
+                                val ratio = if (era.totalCount > 0) {
+                                    era.completedCount.toFloat() / era.totalCount.toFloat()
+                                } else {
+                                    0f
+                                }
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text(
+                                            text = era.eraName,
+                                            style = MaterialTheme.typography.labelLarge
+                                        )
+                                        Text(
+                                            text = "${era.completedCount}/${era.totalCount} read • ${era.masteredCount} mastered",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    LinearProgressIndicator(
+                                        progress = { ratio },
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
 
@@ -397,6 +466,38 @@ fun MilestonesScreen(
                             Icon(Icons.Default.OpenInNew, contentDescription = null)
                             Spacer(modifier = Modifier.width(6.dp))
                             Text("View Releases on GitHub")
+                        }
+                    }
+                }
+            }
+
+            // My Reflection Journal
+            if (state.journalEntries.isNotEmpty()) {
+                item {
+                    Text(
+                        text = "My Reflection Journal",
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                }
+                items(state.journalEntries, key = { "journal_${it.characterId}" }) { entry ->
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f)
+                        )
+                    ) {
+                        Column(modifier = Modifier.padding(14.dp)) {
+                            Text(
+                                text = "${entry.heroName} (${entry.bookAndChapter})",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = entry.note,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
                         }
                     }
                 }

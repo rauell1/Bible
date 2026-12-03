@@ -1,5 +1,6 @@
 package com.scripturepath.app.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +22,7 @@ import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -29,13 +31,19 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.scripturepath.app.data.db.CharacterEntity
+import com.scripturepath.app.viewmodel.DailyRecallItem
 import com.scripturepath.app.viewmodel.TodayViewModel
 
 @Composable
@@ -149,6 +157,16 @@ fun TodayScreen(
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 DailyHeroCard(hero = hero, onReadClick = { onOpenCharacter(hero.id) })
+            }
+        }
+
+        // Daily Recall Spaced-Repetition Card
+        state.dailyRecall?.let { recall ->
+            item {
+                DailyRecallCard(
+                    recall = recall,
+                    onReviewHero = { onOpenCharacter(recall.heroId) }
+                )
             }
         }
 
@@ -311,6 +329,102 @@ private fun CompactHeroCard(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+    }
+}
+
+@Composable
+private fun DailyRecallCard(
+    recall: DailyRecallItem,
+    onReviewHero: () -> Unit
+) {
+    var selectedOption by remember(recall.heroId, recall.question.question) {
+        mutableStateOf<Int?>(null)
+    }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.6f)
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Default.Psychology,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "Do You Remember? (${recall.heroName})",
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                }
+                TextButton(onClick = onReviewHero) {
+                    Text("Review")
+                }
+            }
+            Text(
+                text = recall.question.question,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium
+            )
+            recall.question.options.forEachIndexed { idx, opt ->
+                val isChosen = selectedOption == idx
+                val isCorrect = idx == recall.question.correctIndex
+                val bg = when {
+                    selectedOption == null -> MaterialTheme.colorScheme.surface
+                    isCorrect -> MaterialTheme.colorScheme.primaryContainer
+                    isChosen -> MaterialTheme.colorScheme.errorContainer
+                    else -> MaterialTheme.colorScheme.surface.copy(alpha = 0.7f)
+                }
+                val border = when {
+                    selectedOption == null -> MaterialTheme.colorScheme.outlineVariant
+                    isCorrect -> MaterialTheme.colorScheme.primary
+                    isChosen -> MaterialTheme.colorScheme.error
+                    else -> MaterialTheme.colorScheme.outlineVariant
+                }
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(10.dp),
+                    color = bg,
+                    border = BorderStroke(1.dp, border),
+                    onClick = {
+                        if (selectedOption == null) selectedOption = idx
+                    }
+                ) {
+                    Text(
+                        text = opt,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
+                    )
+                }
+            }
+            selectedOption?.let { chosen ->
+                Text(
+                    text = if (chosen == recall.question.correctIndex) {
+                        "Spot on! ${recall.question.explanation}"
+                    } else {
+                        "Good try! ${recall.question.explanation}"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (chosen == recall.question.correctIndex) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.error
+                    }
+                )
+            }
         }
     }
 }

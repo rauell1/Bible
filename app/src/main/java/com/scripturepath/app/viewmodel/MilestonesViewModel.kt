@@ -5,6 +5,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.scripturepath.app.ScripturePathApp
 import com.scripturepath.app.data.db.BookmarkEntity
+import com.scripturepath.app.data.db.CharacterEntity
+import com.scripturepath.app.data.db.HeroLearningEntity
 import com.scripturepath.app.data.prefs.ThemeMode
 import com.scripturepath.app.data.prefs.UserSettings
 import com.scripturepath.app.updater.GitHubReleaseUpdater
@@ -17,13 +19,31 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+data class EraProgressItem(
+    val eraName: String,
+    val completedCount: Int,
+    val masteredCount: Int,
+    val totalCount: Int
+)
+
+data class JournalEntryItem(
+    val characterId: Int,
+    val heroName: String,
+    val bookAndChapter: String,
+    val note: String
+)
+
 data class MilestonesUiState(
     val settings: UserSettings = UserSettings(),
     val todaySeconds: Int = 0,
     val totalSeconds: Int = 0,
     val completedHeroes: Int = 0,
+    val masteredHeroes: Int = 0,
+    val memorizedVerses: Int = 0,
     val totalHeroes: Int = 40,
     val cachedChapters: Int = 0,
+    val eraProgress: List<EraProgressItem> = emptyList(),
+    val journalEntries: List<JournalEntryItem> = emptyList(),
     val bookmarks: List<BookmarkEntity> = emptyList(),
     val isCheckingUpdate: Boolean = false,
     val isDownloadingUpdate: Boolean = false,
@@ -48,10 +68,10 @@ class MilestonesViewModel(application: Application) : AndroidViewModel(applicati
         prefs.settingsFlow,
         repo.observeTodaySeconds(),
         repo.observeTotalSeconds(),
-        repo.observeCompletedCount(),
-        repo.observeTotalCount()
-    ) { settings, todaySec, totalSec, completed, total ->
-        CoreStats(settings, todaySec, totalSec, completed, total)
+        repo.observeAllCharacters(),
+        repo.observeAllHeroLearning()
+    ) { settings, todaySec, totalSec, heroes, learningList ->
+        CoreStats(settings, todaySec, totalSec, heroes, learningList)
     }
 
     private val extrasFlow = combine(
@@ -70,13 +90,47 @@ class MilestonesViewModel(application: Application) : AndroidViewModel(applicati
         offlineSyncProgress,
         snackbarMessage
     ) { core, extra, syncProgress, message ->
+        val learningById = core.learningList.associateBy { it.characterId }
+        val completed = core.heroes.count { it.isCompleted }
+        val mastered = core.learningList.count { it.isQuizMastered }
+        val memorized = core.learningList.count { it.isVerseMemorized }
+
+        val eras = core.heroes
+            .groupBy { it.era }
+            .map { (era, list) ->
+                EraProgressItem(
+                    eraName = era,
+                    completedCount = list.count { it.isCompleted },
+                    masteredCount = list.count { learningById[it.id]?.isQuizMastered == true },
+                    totalCount = list.size
+                )
+            }
+
+        val journal = core.heroes.mapNotNull { hero ->
+            val note = learningById[hero.id]?.reflectionNote.orEmpty().trim()
+            if (note.isNotEmpty()) {
+                JournalEntryItem(
+                    characterId = hero.id,
+                    heroName = hero.name,
+                    bookAndChapter = hero.bookAndChapter,
+                    note = note
+                )
+            } else {
+                null
+            }
+        }
+
         MilestonesUiState(
             settings = core.settings,
             todaySeconds = core.todaySec,
             totalSeconds = core.totalSec,
-            completedHeroes = core.completed,
-            totalHeroes = core.total.coerceAtLeast(1),
+            completedHeroes = completed,
+            masteredHeroes = mastered,
+            memorizedVerses = memorized,
+            totalHeroes = core.heroes.size.coerceAtLeast(1),
             cachedChapters = extra.cached,
+            eraProgress = eras,
+            journalEntries = journal,
             bookmarks = extra.bookmarks,
             isCheckingUpdate = extra.checking,
             isDownloadingUpdate = extra.downloading,
@@ -178,8 +232,8 @@ class MilestonesViewModel(application: Application) : AndroidViewModel(applicati
         val settings: UserSettings,
         val todaySec: Int,
         val totalSec: Int,
-        val completed: Int,
-        val total: Int
+        val heroes: List<CharacterEntity>,
+        val learningList: List<HeroLearningEntity>
     )
 
     private data class ExtraState(

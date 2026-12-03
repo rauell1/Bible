@@ -1,6 +1,7 @@
 package com.scripturepath.app
 
 import com.scripturepath.app.data.db.BibleCharacterSeed
+import com.scripturepath.app.data.learning.HeroLearningCatalog
 import com.scripturepath.app.data.repository.StreakCalculator
 import com.scripturepath.app.updater.GitHubReleaseUpdater
 import com.scripturepath.app.viewmodel.BibleCatalog
@@ -95,5 +96,38 @@ class ScripturePathUnitTest {
         assertEquals("Revelation", books.last().name)
         assertEquals(22, books.last().chapters)
         assertEquals(1189, books.sumOf { it.chapters })
+    }
+
+    @Test
+    fun learningCatalogCoversAll40HeroesWithValidQuizzesAndNoDashes() {
+        val validHeroIds = BibleCharacterSeed.characters.map { it.id }.toSet()
+        val packs = HeroLearningCatalog.allPacks
+        assertEquals(40, packs.size)
+        assertEquals(validHeroIds, packs.map { it.characterId }.toSet())
+
+        packs.forEach { pack ->
+            assertTrue(pack.memoryVerseRef.isNotBlank())
+            assertTrue(pack.memoryVerseText.isNotBlank())
+            assertTrue(pack.connectedHeroIds.size in 2..4)
+            assertTrue(pack.connectedHeroIds.all { it in validHeroIds && it != pack.characterId })
+            assertEquals("Expected 3 quiz questions for hero ${pack.characterId}", 3, pack.quiz.size)
+
+            pack.quiz.forEach { q ->
+                assertTrue(q.question.isNotBlank())
+                assertEquals(4, q.options.size)
+                assertTrue(q.options.all { it.isNotBlank() })
+                assertTrue(q.correctIndex in 0..3)
+                assertTrue(q.explanation.isNotBlank())
+                val combined = (listOf(q.question, q.explanation) + q.options).joinToString(" ")
+                assertFalse("Em dash in quiz for ${pack.characterId}", combined.contains('\u2014'))
+                assertFalse("En dash in quiz for ${pack.characterId}", combined.contains('\u2013'))
+            }
+
+            assertFalse(pack.memoryVerseText.contains('\u2014'))
+            assertFalse(pack.memoryVerseText.contains('\u2013'))
+        }
+
+        val masked = HeroLearningCatalog.maskMemoryVerse("For God so loved the world that he gave his one and only Son")
+        assertTrue(masked.contains("_____"))
     }
 }

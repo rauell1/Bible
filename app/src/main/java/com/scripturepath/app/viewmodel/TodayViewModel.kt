@@ -5,6 +5,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.scripturepath.app.ScripturePathApp
 import com.scripturepath.app.data.db.CharacterEntity
+import com.scripturepath.app.data.learning.HeroLearningCatalog
+import com.scripturepath.app.data.learning.QuizQuestion
 import com.scripturepath.app.data.repository.BibleRepository
 import com.scripturepath.app.data.repository.StreakCalculator
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -13,9 +15,18 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.util.Calendar
+
+data class DailyRecallItem(
+    val heroId: Int,
+    val heroName: String,
+    val bookAndChapter: String,
+    val question: QuizQuestion
+)
 
 data class TodayUiState(
     val dailyCharacter: CharacterEntity? = null,
+    val dailyRecall: DailyRecallItem? = null,
     val allCharacters: List<CharacterEntity> = emptyList(),
     val todaySeconds: Int = 0,
     val dailyGoalMinutes: Int = 10,
@@ -39,8 +50,10 @@ class TodayViewModel(application: Application) : AndroidViewModel(application) {
         repo.observeActiveDates()
     ) { rec, all, todaySec, settings, activeDates ->
         val completed = all.count { it.isCompleted }
+        val dailyChar = rec ?: all.firstOrNull { !it.isCompleted } ?: all.firstOrNull()
         TodayUiState(
-            dailyCharacter = rec ?: all.firstOrNull { !it.isCompleted } ?: all.firstOrNull(),
+            dailyCharacter = dailyChar,
+            dailyRecall = pickDailyRecall(all, dailyChar),
             allCharacters = all,
             todaySeconds = todaySec,
             dailyGoalMinutes = settings.dailyGoalMinutes,
@@ -54,6 +67,25 @@ class TodayViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             recommendedCharacter.value = repo.getDailyRecommendedCharacter()
         }
+    }
+
+    private fun pickDailyRecall(
+        all: List<CharacterEntity>,
+        fallbackHero: CharacterEntity?
+    ): DailyRecallItem? {
+        val pool = all.filter { it.isCompleted }.ifEmpty { listOfNotNull(fallbackHero) }
+        if (pool.isEmpty()) return null
+        val daySeed = Calendar.getInstance().get(Calendar.DAY_OF_YEAR)
+        val chosenHero = pool[daySeed % pool.size]
+        val pack = HeroLearningCatalog.getPack(chosenHero.id) ?: return null
+        if (pack.quiz.isEmpty()) return null
+        val q = pack.quiz[daySeed % pack.quiz.size]
+        return DailyRecallItem(
+            heroId = chosenHero.id,
+            heroName = chosenHero.name,
+            bookAndChapter = chosenHero.bookAndChapter,
+            question = q
+        )
     }
 
     private fun calculateStreak(datesDesc: List<String>): Int {

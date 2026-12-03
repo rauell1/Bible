@@ -5,6 +5,7 @@ import com.scripturepath.app.data.db.BibleCharacterSeed
 import com.scripturepath.app.data.db.BookmarkEntity
 import com.scripturepath.app.data.db.ChapterCacheEntity
 import com.scripturepath.app.data.db.CharacterEntity
+import com.scripturepath.app.data.db.HeroLearningEntity
 import com.scripturepath.app.data.db.ReadingSessionEntity
 import com.scripturepath.app.data.remote.BibleApiService
 import com.scripturepath.app.data.remote.VerseItem
@@ -47,6 +48,55 @@ class BibleRepository(
     fun observeBookmarks(): Flow<List<BookmarkEntity>> = db.bookmarkDao().observeAll()
 
     fun observeBookmarkedReferences(): Flow<List<String>> = db.bookmarkDao().observeReferences()
+
+    fun observeHeroLearning(characterId: Int): Flow<HeroLearningEntity?> =
+        db.heroLearningDao().observeByCharacterId(characterId)
+
+    fun observeAllHeroLearning(): Flow<List<HeroLearningEntity>> =
+        db.heroLearningDao().observeAll()
+
+    fun observeMasteredCount(): Flow<Int> = db.heroLearningDao().observeMasteredCount()
+
+    fun observeMemorizedCount(): Flow<Int> = db.heroLearningDao().observeMemorizedCount()
+
+    suspend fun saveReflectionNote(characterId: Int, note: String) {
+        val existing = db.heroLearningDao().getByCharacterId(characterId)
+            ?: HeroLearningEntity(characterId = characterId)
+        db.heroLearningDao().upsert(
+            existing.copy(
+                reflectionNote = note.trim(),
+                updatedAtMillis = System.currentTimeMillis()
+            )
+        )
+    }
+
+    suspend fun recordQuizResult(characterId: Int, score: Int, total: Int) {
+        val existing = db.heroLearningDao().getByCharacterId(characterId)
+            ?: HeroLearningEntity(characterId = characterId)
+        val bestScore = maxOf(existing.quizBestScore, score)
+        val mastered = existing.isQuizMastered || (total > 0 && score >= total - 1 && score >= 2)
+        db.heroLearningDao().upsert(
+            existing.copy(
+                quizBestScore = bestScore,
+                quizTotalQuestions = total,
+                isQuizMastered = mastered,
+                updatedAtMillis = System.currentTimeMillis()
+            )
+        )
+    }
+
+    suspend fun toggleVerseMemorized(characterId: Int): Boolean {
+        val existing = db.heroLearningDao().getByCharacterId(characterId)
+            ?: HeroLearningEntity(characterId = characterId)
+        val nextValue = !existing.isVerseMemorized
+        db.heroLearningDao().upsert(
+            existing.copy(
+                isVerseMemorized = nextValue,
+                updatedAtMillis = System.currentTimeMillis()
+            )
+        )
+        return nextValue
+    }
 
     suspend fun ensureSeeded() {
         db.characterDao().insertAll(BibleCharacterSeed.characters)

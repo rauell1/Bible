@@ -4,7 +4,11 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.scripturepath.app.ScripturePathApp
+import com.scripturepath.app.data.db.BibleCharacterSeed
 import com.scripturepath.app.data.db.CharacterEntity
+import com.scripturepath.app.data.db.HeroLearningEntity
+import com.scripturepath.app.data.learning.HeroLearningCatalog
+import com.scripturepath.app.data.learning.HeroLearningPack
 import com.scripturepath.app.data.remote.VerseItem
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -14,8 +18,16 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+data class ConnectedHeroItem(
+    val id: Int,
+    val name: String
+)
+
 data class StoryUiState(
     val character: CharacterEntity? = null,
+    val learningPack: HeroLearningPack? = null,
+    val learningProgress: HeroLearningEntity = HeroLearningEntity(characterId = 0),
+    val connectedHeroes: List<ConnectedHeroItem> = emptyList(),
     val nextCharacterId: Int? = null,
     val nextCharacterName: String? = null,
     val activeChapterRef: String = "",
@@ -39,8 +51,13 @@ class StoryViewModel(application: Application) : AndroidViewModel(application) {
 
     private var timerJob: Job? = null
     private var characterJob: Job? = null
+    private var learningJob: Job? = null
     private var currentCharacterId: Int? = null
     private var unsavedSeconds: Int = 0
+
+    private val heroNameById: Map<Int, String> by lazy {
+        BibleCharacterSeed.characters.associate { it.id to it.name }
+    }
 
     init {
         viewModelScope.launch {
@@ -54,8 +71,18 @@ class StoryViewModel(application: Application) : AndroidViewModel(application) {
         if (currentCharacterId == characterId && _uiState.value.character != null) return
         currentCharacterId = characterId
         characterJob?.cancel()
+        learningJob?.cancel()
+
+        val pack = HeroLearningCatalog.getPack(characterId)
+        val connected = pack?.connectedHeroIds.orEmpty().mapNotNull { id ->
+            heroNameById[id]?.let { name -> ConnectedHeroItem(id = id, name = name) }
+        }
+
         _uiState.update {
             it.copy(
+                learningPack = pack,
+                learningProgress = HeroLearningEntity(characterId = characterId),
+                connectedHeroes = connected,
                 verses = emptyList(),
                 chapterError = null,
                 activeChapterRef = "",
@@ -63,6 +90,7 @@ class StoryViewModel(application: Application) : AndroidViewModel(application) {
                 nextCharacterName = null
             )
         }
+
         characterJob = viewModelScope.launch {
             repo.observeCharacter(characterId).collect { character ->
                 if (character != null) {
@@ -81,6 +109,17 @@ class StoryViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
         }
+
+        learningJob = viewModelScope.launch {
+            repo.observeHeroLearning(characterId).collect { saved ->
+                _uiState.update {
+                    it.copy(
+                        learningProgress = saved ?: HeroLearningEntity(characterId = characterId)
+                    )
+                }
+            }
+        }
+
         startTimer()
     }
 
@@ -115,6 +154,43 @@ class StoryViewModel(application: Application) : AndroidViewModel(application) {
                         )
                     }
                 }
+        }
+    }
+
+    fun saveReflection(note: String) {
+        val charId = currentCharacterId ?: return
+        viewModelScope.launch {
+            repo.saveReflectionNote(charId, note)
+            _uiState.update { it.copy(snackbarMessage = "Reflection saved to your journal") }
+        }
+    }
+
+    fun recordQuizScore(score: Int, total: Int) {
+        val charId = currentCharacterId ?: return
+        viewModelScope.launch {
+            repo.recordQuizResult(charId, score, total)
+            val mastered = total > 0 && score >= total - 1 && score >= 2
+            _uiState.update {
+                it.copy(
+                    snackbarMessage = if (mastered) {
+                        "Hero mastered! You scored $score/$total."
+                    } else {
+                        "Quiz finished: $score/$total. Review and try again to master!"
+                    }
+                )
+            }
+        }
+    }
+
+    fun toggleVerseMemorized() {
+        val charId = currentCharacterId ?: return
+        viewModelScope.launch {
+            val memorized = repo.toggleVerseMemorized(charId)
+            _uiState.update {
+                it.copy(
+                    snackbarMessage = if (memorized) "Memory verse marked memorized!" else "Memory verse unmarked"
+                )
+            }
         }
     }
 

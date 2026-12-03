@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -14,9 +15,10 @@ import kotlinx.coroutines.launch
         CharacterEntity::class,
         ChapterCacheEntity::class,
         ReadingSessionEntity::class,
-        BookmarkEntity::class
+        BookmarkEntity::class,
+        HeroLearningEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -24,10 +26,30 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun chapterCacheDao(): ChapterCacheDao
     abstract fun readingSessionDao(): ReadingSessionDao
     abstract fun bookmarkDao(): BookmarkDao
+    abstract fun heroLearningDao(): HeroLearningDao
 
     companion object {
         @Volatile
         private var INSTANCE: AppDatabase? = null
+
+        val MIGRATION_1_2: Migration = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `hero_learning` (
+                        `characterId` INTEGER NOT NULL,
+                        `reflectionNote` TEXT NOT NULL,
+                        `quizBestScore` INTEGER NOT NULL,
+                        `quizTotalQuestions` INTEGER NOT NULL,
+                        `isQuizMastered` INTEGER NOT NULL,
+                        `isVerseMemorized` INTEGER NOT NULL,
+                        `updatedAtMillis` INTEGER NOT NULL,
+                        PRIMARY KEY(`characterId`)
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
 
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
@@ -36,6 +58,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "scripturepath.db"
                 )
+                    .addMigrations(MIGRATION_1_2)
                     .addCallback(object : Callback() {
                         override fun onCreate(db: SupportSQLiteDatabase) {
                             super.onCreate(db)

@@ -49,3 +49,14 @@ data class BookmarkEntity(
     val note: String = "",
     val createdAtMillis: Long = System.currentTimeMillis()
 )
+
+@Entity(tableName = "hero_learning")
+data class HeroLearningEntity(
+    @PrimaryKey val characterId: Int,
+    val reflectionNote: String = "",
+    val quizBestScore: Int = 0,
+    val quizTotalQuestions: Int = 3,
+    val isQuizMastered: Boolean = false,
+    val isVerseMemorized: Boolean = false,
+    val updatedAtMillis: Long = System.currentTimeMillis()
+)
