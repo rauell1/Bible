@@ -1,5 +1,13 @@
 package com.scripturepath.app.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,9 +48,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.scripturepath.app.data.db.CharacterEntity
+import com.scripturepath.app.ui.components.BibleJourneyMapCard
+import com.scripturepath.app.ui.components.JourneyEraNode
 import com.scripturepath.app.viewmodel.DailyRecallItem
 import com.scripturepath.app.viewmodel.TodayViewModel
 
@@ -55,8 +66,45 @@ fun TodayScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
     val goalSeconds = (state.dailyGoalMinutes * 60).coerceAtLeast(60)
-    val progress = (state.todaySeconds.toFloat() / goalSeconds.toFloat()).coerceIn(0f, 1f)
+    val rawProgress = (state.todaySeconds.toFloat() / goalSeconds.toFloat()).coerceIn(0f, 1f)
+    val progress by animateFloatAsState(
+        targetValue = rawProgress,
+        animationSpec = tween(durationMillis = 700, easing = FastOutSlowInEasing),
+        label = "daily_goal_ring"
+    )
+    val streakTransition = rememberInfiniteTransition(label = "streak_flame")
+    val flameScale by streakTransition.animateFloat(
+        initialValue = 1.0f,
+        targetValue = if (state.streakDays >= 1) 1.2f else 1.0f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1200, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "flame_scale"
+    )
     val todayMinutes = state.todaySeconds / 60
+    val journeyNodes = remember(state.allCharacters) {
+        state.allCharacters
+            .groupBy { it.era }
+            .map { (era, list) ->
+                val short = when {
+                    era.startsWith("Begin", ignoreCase = true) -> "Gen"
+                    era.startsWith("Patri", ignoreCase = true) -> "Patr"
+                    era.startsWith("Exod", ignoreCase = true) -> "Exod"
+                    era.startsWith("Judg", ignoreCase = true) -> "King"
+                    era.startsWith("Proph", ignoreCase = true) -> "Proph"
+                    era.startsWith("Gosp", ignoreCase = true) -> "Gosp"
+                    era.startsWith("Early", ignoreCase = true) -> "Acts"
+                    else -> "Rev"
+                }
+                JourneyEraNode(
+                    eraName = era,
+                    shortLabel = short,
+                    completedCount = list.count { it.isCompleted },
+                    totalCount = list.size
+                )
+            }
+    }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -127,7 +175,7 @@ fun TodayScreen(
                                 imageVector = Icons.Default.LocalFireDepartment,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.secondary,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(18.dp).scale(flameScale)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
@@ -144,6 +192,13 @@ fun TodayScreen(
                         )
                     }
                 }
+            }
+        }
+
+        // Genesis to Revelation Visual Journey Map
+        if (journeyNodes.isNotEmpty()) {
+            item {
+                BibleJourneyMapCard(nodes = journeyNodes)
             }
         }
 
@@ -410,20 +465,22 @@ private fun DailyRecallCard(
                     )
                 }
             }
-            selectedOption?.let { chosen ->
-                Text(
-                    text = if (chosen == recall.question.correctIndex) {
-                        "Spot on! ${recall.question.explanation}"
-                    } else {
-                        "Good try! ${recall.question.explanation}"
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (chosen == recall.question.correctIndex) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.error
-                    }
-                )
+            AnimatedVisibility(visible = selectedOption != null) {
+                selectedOption?.let { chosen ->
+                    Text(
+                        text = if (chosen == recall.question.correctIndex) {
+                            "Spot on! ${recall.question.explanation}"
+                        } else {
+                            "Good try! ${recall.question.explanation}"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (chosen == recall.question.correctIndex) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.error
+                        }
+                    )
+                }
             }
         }
     }

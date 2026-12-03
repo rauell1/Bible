@@ -6,9 +6,11 @@ import androidx.lifecycle.viewModelScope
 import com.scripturepath.app.ScripturePathApp
 import com.scripturepath.app.data.db.BookmarkEntity
 import com.scripturepath.app.data.db.CharacterEntity
+import com.scripturepath.app.data.db.DailySecondsRow
 import com.scripturepath.app.data.db.HeroLearningEntity
 import com.scripturepath.app.data.prefs.ThemeMode
 import com.scripturepath.app.data.prefs.UserSettings
+import com.scripturepath.app.ui.components.DailyMinutesBar
 import com.scripturepath.app.updater.GitHubReleaseUpdater
 import com.scripturepath.app.updater.UpdateCheckResult
 import com.scripturepath.app.worker.DailyReminderWorker
@@ -18,6 +20,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
 
 data class EraProgressItem(
     val eraName: String,
@@ -42,6 +47,7 @@ data class MilestonesUiState(
     val memorizedVerses: Int = 0,
     val totalHeroes: Int = 40,
     val cachedChapters: Int = 0,
+    val weeklyReadingBars: List<DailyMinutesBar> = emptyList(),
     val eraProgress: List<EraProgressItem> = emptyList(),
     val journalEntries: List<JournalEntryItem> = emptyList(),
     val bookmarks: List<BookmarkEntity> = emptyList(),
@@ -87,13 +93,15 @@ class MilestonesViewModel(application: Application) : AndroidViewModel(applicati
     val uiState: StateFlow<MilestonesUiState> = combine(
         coreStatsFlow,
         extrasFlow,
+        repo.observeDailySecondsLast7Days(),
         offlineSyncProgress,
         snackbarMessage
-    ) { core, extra, syncProgress, message ->
+    ) { core, extra, dailyRows, syncProgress, message ->
         val learningById = core.learningList.associateBy { it.characterId }
         val completed = core.heroes.count { it.isCompleted }
         val mastered = core.learningList.count { it.isQuizMastered }
         val memorized = core.learningList.count { it.isVerseMemorized }
+        val weeklyBars = buildWeeklyBars(dailyRows)
 
         val eras = core.heroes
             .groupBy { it.era }
@@ -129,6 +137,7 @@ class MilestonesViewModel(application: Application) : AndroidViewModel(applicati
             memorizedVerses = memorized,
             totalHeroes = core.heroes.size.coerceAtLeast(1),
             cachedChapters = extra.cached,
+            weeklyReadingBars = weeklyBars,
             eraProgress = eras,
             journalEntries = journal,
             bookmarks = extra.bookmarks,
@@ -226,6 +235,22 @@ class MilestonesViewModel(application: Application) : AndroidViewModel(applicati
 
     fun clearSnackbar() {
         snackbarMessage.value = null
+    }
+
+    private fun buildWeeklyBars(rows: List<DailySecondsRow>): List<DailyMinutesBar> {
+        val byDate = rows.associate { it.dateIso to it.totalSeconds }
+        val isoFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        val dayFormat = SimpleDateFormat("EEE", Locale.US)
+        return (6 downTo 0).map { daysAgo ->
+            val cal = Calendar.getInstance()
+            cal.add(Calendar.DAY_OF_YEAR, -daysAgo)
+            val iso = isoFormat.format(cal.time)
+            val secs = byDate[iso] ?: 0
+            DailyMinutesBar(
+                dayLabel = if (daysAgo == 0) "Today" else dayFormat.format(cal.time),
+                minutes = (secs + 29) / 60
+            )
+        }
     }
 
     private data class CoreStats(

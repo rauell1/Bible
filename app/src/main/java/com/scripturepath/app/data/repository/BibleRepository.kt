@@ -5,6 +5,7 @@ import com.scripturepath.app.data.db.BibleCharacterSeed
 import com.scripturepath.app.data.db.BookmarkEntity
 import com.scripturepath.app.data.db.ChapterCacheEntity
 import com.scripturepath.app.data.db.CharacterEntity
+import com.scripturepath.app.data.db.DailySecondsRow
 import com.scripturepath.app.data.db.HeroLearningEntity
 import com.scripturepath.app.data.db.ReadingSessionEntity
 import com.scripturepath.app.data.remote.BibleApiService
@@ -44,6 +45,9 @@ class BibleRepository(
     fun observeTotalSeconds(): Flow<Int> = db.readingSessionDao().observeTotalSeconds()
 
     fun observeActiveDates(): Flow<List<String>> = db.readingSessionDao().observeActiveDates()
+
+    fun observeDailySecondsLast7Days(): Flow<List<DailySecondsRow>> =
+        db.readingSessionDao().observeDailySecondsSince(daysAgoIso(6))
 
     fun observeBookmarks(): Flow<List<BookmarkEntity>> = db.bookmarkDao().observeAll()
 
@@ -240,6 +244,13 @@ class BibleRepository(
         fun todayIso(): String {
             val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
             return sdf.format(Date())
+        }
+
+        fun daysAgoIso(daysAgo: Int): String {
+            val cal = java.util.Calendar.getInstance()
+            cal.add(java.util.Calendar.DAY_OF_YEAR, -daysAgo)
+            val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+            return sdf.format(cal.time)
         }
     }
 }

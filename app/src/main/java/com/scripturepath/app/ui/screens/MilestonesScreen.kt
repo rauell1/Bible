@@ -59,6 +59,7 @@ import com.scripturepath.app.BuildConfig
 import com.scripturepath.app.data.prefs.ThemeMode
 import com.scripturepath.app.ui.components.MilestoneBadge
 import com.scripturepath.app.ui.components.UpdateDialog
+import com.scripturepath.app.ui.components.WeeklyReadingChartCard
 import com.scripturepath.app.viewmodel.MilestonesViewModel
 import java.util.Locale
 
@@ -168,6 +169,16 @@ fun MilestonesScreen(
                             modifier = Modifier.weight(1f)
                         )
                     }
+                }
+            }
+
+            // Last 7 Days Animated Bar Chart
+            if (state.weeklyReadingBars.isNotEmpty()) {
+                item {
+                    WeeklyReadingChartCard(
+                        bars = state.weeklyReadingBars,
+                        dailyGoalMinutes = state.settings.dailyGoalMinutes
+                    )
                 }
             }
 

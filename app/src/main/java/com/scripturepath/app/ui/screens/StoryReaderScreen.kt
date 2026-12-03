@@ -3,6 +3,10 @@ package com.scripturepath.app.ui.screens
 import android.content.Context
 import android.content.Intent
 import android.speech.tts.TextToSpeech
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,6 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -43,6 +48,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -58,6 +64,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -72,6 +79,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.scripturepath.app.data.learning.HeroLearningCatalog
 import com.scripturepath.app.data.learning.QuizQuestion
+import com.scripturepath.app.ui.components.CelebrationBurstBanner
+import com.scripturepath.app.ui.components.HeroEraIllustration
 import com.scripturepath.app.ui.components.LiveReadingTimerPill
 import com.scripturepath.app.ui.components.VerseCard
 import com.scripturepath.app.viewmodel.StoryViewModel
@@ -267,12 +276,37 @@ fun StoryReaderScreen(
             }
 
             if (selectedTab == 0) {
+                val listState = rememberLazyListState()
+                val rawScrollProgress by remember {
+                    derivedStateOf {
+                        val total = listState.layoutInfo.totalItemsCount
+                        if (total <= 1) {
+                            0f
+                        } else {
+                            val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+                            ((lastVisible + 1).toFloat() / total.toFloat()).coerceIn(0f, 1f)
+                        }
+                    }
+                }
+                val smoothScrollProgress by animateFloatAsState(
+                    targetValue = rawScrollProgress,
+                    animationSpec = tween(durationMillis = 250, easing = FastOutSlowInEasing),
+                    label = "story_read_progress"
+                )
+                LinearProgressIndicator(
+                    progress = { smoothScrollProgress },
+                    modifier = Modifier.fillMaxWidth().height(3.dp)
+                )
+
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     item {
+                        HeroEraIllustration(era = hero.era)
+                        Spacer(modifier = Modifier.height(12.dp))
                         Text(
                             text = hero.title,
                             style = MaterialTheme.typography.headlineMedium,
@@ -777,25 +811,31 @@ private fun HeroQuizCard(
                             )
                         }
                     }
-                    if (chosen != null) {
-                        Text(
-                            text = if (chosen == q.correctIndex) {
-                                "Correct! ${q.explanation}"
-                            } else {
-                                "Not quite. ${q.explanation}"
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = if (chosen == q.correctIndex) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.error
-                            }
-                        )
+                    AnimatedVisibility(visible = chosen != null) {
+                        if (chosen != null) {
+                            Text(
+                                text = if (chosen == q.correctIndex) {
+                                    "Correct! ${q.explanation}"
+                                } else {
+                                    "Not quite. ${q.explanation}"
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (chosen == q.correctIndex) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.error
+                                }
+                            )
+                        }
                     }
                 }
             }
 
             if (allAnswered) {
+                CelebrationBurstBanner(
+                    visible = currentScore >= questions.size - 1 && currentScore >= 2,
+                    message = "Hero Mastered! $currentScore / ${questions.size}"
+                )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,

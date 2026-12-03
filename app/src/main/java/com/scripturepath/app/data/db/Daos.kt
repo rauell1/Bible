@@ -88,6 +88,11 @@ interface ChapterCacheDao {
     fun observeCachedCount(): Flow<Int>
 }
 
+data class DailySecondsRow(
+    val dateIso: String,
+    val totalSeconds: Int
+)
+
 @Dao
 interface ReadingSessionDao {
     @Insert
@@ -101,6 +106,17 @@ interface ReadingSessionDao {
 
     @Query("SELECT DISTINCT dateIso FROM reading_sessions ORDER BY dateIso DESC")
     fun observeActiveDates(): Flow<List<String>>
+
+    @Query(
+        """
+        SELECT dateIso, COALESCE(SUM(secondsRead), 0) AS totalSeconds
+        FROM reading_sessions
+        WHERE dateIso >= :sinceDateIso
+        GROUP BY dateIso
+        ORDER BY dateIso ASC
+        """
+    )
+    fun observeDailySecondsSince(sinceDateIso: String): Flow<List<DailySecondsRow>>
 }
 
 @Dao
