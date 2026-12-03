@@ -4,13 +4,6 @@ on:
   push:
     branches:
       - main
-    paths:
-      - 'app/**'
-      - 'gradle/**'
-      - 'build.gradle.kts'
-      - 'settings.gradle.kts'
-      - 'gradle.properties'
-  push:
     tags:
       - 'v*.*.*'
   workflow_dispatch:
@@ -38,7 +31,31 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
 
+      - name: Check if release should run
+        id: gate
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            echo "should_release=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # On pushes to main, release whenever app/build files changed since the last v*.*.* tag
+          LATEST_TAG=$(git tag --list 'v*.*.*' --sort=-v:refname | head -n 1)
+          if [ -z "$LATEST_TAG" ]; then
+            echo "should_release=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if git diff --name-only "$LATEST_TAG..HEAD" -- app/ gradle/ build.gradle.kts settings.gradle.kts gradle.properties | grep -q .; then
+            echo "should_release=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No app or Gradle changes since $LATEST_TAG; skipping automatic release."
+            echo "should_release=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Resolve release version
+        if: steps.gate.outputs.should_release == 'true'
         id: version
         shell: bash
         run: |
@@ -73,17 +90,20 @@ jobs:
           echo "Resolved release: tag=$TAG versionName=$CLEAN versionCode=$CODE"
 
       - name: Set up JDK 17
+        if: steps.gate.outputs.should_release == 'true'
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
 
       - name: Setup Gradle
+        if: steps.gate.outputs.should_release == 'true'
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.10.2'
 
       - name: Decode Release Keystore (if configured)
+        if: steps.gate.outputs.should_release == 'true'
         id: signing
         shell: bash
         env:
@@ -99,6 +119,7 @@ jobs:
           fi
 
       - name: Build Signed Release APKs
+        if: steps.gate.outputs.should_release == 'true'
         env:
           KEYSTORE_PATH: ${{ steps.signing.outputs.keystore_path }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -113,6 +134,7 @@ jobs:
           --no-daemon
 
       - name: Package & Checksum Release Assets
+        if: steps.gate.outputs.should_release == 'true'
         shell: bash
         run: |
           mkdir -p release-assets
@@ -144,6 +166,7 @@ jobs:
         run: rm -f /tmp/scripturepath-release.jks
 
       - name: Create GitHub Release
+        if: steps.gate.outputs.should_release == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.version.outputs.tag }}
