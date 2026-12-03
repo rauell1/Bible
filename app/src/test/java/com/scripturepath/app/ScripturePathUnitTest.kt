@@ -64,9 +64,12 @@ class ScripturePathUnitTest {
         assertTrue(heroes.last().bookAndChapter.startsWith("Revelation"))
 
         heroes.forEach { hero ->
-            assertTrue("Story too short for ${hero.name}", hero.simpleStory.length >= 1200)
-            val paragraphs = hero.simpleStory.split("\n\n").filter { it.isNotBlank() }
-            assertTrue("Expected at least 5 paragraphs for ${hero.name}", paragraphs.size >= 5)
+            assertTrue("Story too short for ${hero.name}", hero.simpleStory.length >= 3000)
+            val blocks = hero.simpleStory.split("\n\n").map { it.trim() }.filter { it.isNotBlank() }
+            val headings = blocks.count { it.startsWith("## ") }
+            val bodyParagraphs = blocks.count { !it.startsWith("## ") }
+            assertTrue("Expected 4 part headings for ${hero.name}", headings >= 4)
+            assertTrue("Expected at least 10 body paragraphs for ${hero.name}", bodyParagraphs >= 10)
 
             val allText = listOf(
                 hero.name,
@@ -77,6 +80,7 @@ class ScripturePathUnitTest {
                 hero.reflectionQuestion
             ).joinToString(" ")
             assertFalse("Em dash found in ${hero.name}", allText.contains('\u2014'))
+            assertFalse("En dash found in ${hero.name}", allText.contains('\u2013'))
         }
     }
 

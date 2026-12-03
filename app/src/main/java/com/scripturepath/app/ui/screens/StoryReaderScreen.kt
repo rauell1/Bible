@@ -154,7 +154,7 @@ fun StoryReaderScreen(
                                             addAll(
                                                 hero.simpleStory
                                                     .split("\n\n")
-                                                    .map { it.trim() }
+                                                    .map { it.trim().removePrefix("##").trim() }
                                                     .filter { it.isNotEmpty() }
                                             )
                                             add("Life lesson: ${hero.lifeLesson}")
@@ -266,11 +266,25 @@ fun StoryReaderScreen(
                         }
                     }
 
-                    item {
-                        Text(
-                            text = hero.simpleStory,
-                            style = MaterialTheme.typography.bodyLarge
-                        )
+                    val storyBlocks = hero.simpleStory
+                        .split("\n\n")
+                        .map { it.trim() }
+                        .filter { it.isNotEmpty() }
+
+                    items(storyBlocks) { block ->
+                        if (block.startsWith("## ")) {
+                            Text(
+                                text = block.removePrefix("## ").trim(),
+                                style = MaterialTheme.typography.titleLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(top = 8.dp)
+                            )
+                        } else {
+                            Text(
+                                text = block,
+                                style = MaterialTheme.typography.bodyLarge
+                            )
+                        }
                     }
 
                     item {
