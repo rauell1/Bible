@@ -185,7 +185,7 @@ jobs:
             > **Already installed?** ScripturePath automatically checks GitHub Releases on launch, or open **Milestones → Check for Updates** to download and install this release in-app.
 
             ### Downloads
-            - **`ScripturePath-${{ steps.version.outputs.tag }}-universal.apk`** *(Recommended)* — Works on every Android device (Android 7.0+).
-            - **`ScripturePath-${{ steps.version.outputs.tag }}-arm64-v8a.apk`** — Smaller APK for modern 64-bit Android phones.
-            - **`ScripturePath-${{ steps.version.outputs.tag }}-armeabi-v7a.apk`** — Smaller APK for older 32-bit Android phones.
-            - **`SHA256SUMS.txt`** — SHA-256 integrity checksums for all APKs.
+            - **`ScripturePath-${{ steps.version.outputs.tag }}-universal.apk`** *(Recommended)*: Works on every Android device (Android 7.0+).
+            - **`ScripturePath-${{ steps.version.outputs.tag }}-arm64-v8a.apk`**: Smaller APK for modern 64-bit Android phones.
+            - **`ScripturePath-${{ steps.version.outputs.tag }}-armeabi-v7a.apk`**: Smaller APK for older 32-bit Android phones.
+            - **`SHA256SUMS.txt`**: SHA-256 integrity checksums for all APKs.

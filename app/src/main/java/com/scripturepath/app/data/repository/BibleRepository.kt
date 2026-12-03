@@ -51,7 +51,21 @@ class BibleRepository(
     suspend fun ensureSeeded() {
         db.characterDao().insertAll(BibleCharacterSeed.characters)
         BibleCharacterSeed.characters.forEach { seed ->
-            db.characterDao().updateSortOrder(seed.id, seed.sortOrder)
+            db.characterDao().updateSeedContent(
+                id = seed.id,
+                name = seed.name,
+                title = seed.title,
+                testament = seed.testament,
+                era = seed.era,
+                bookAndChapter = seed.bookAndChapter,
+                additionalRefs = seed.additionalRefs,
+                summary = seed.summary,
+                simpleStory = seed.simpleStory,
+                lifeLesson = seed.lifeLesson,
+                reflectionQuestion = seed.reflectionQuestion,
+                estimatedMinutes = seed.estimatedMinutes,
+                sortOrder = seed.sortOrder
+            )
         }
     }
 
@@ -127,22 +141,24 @@ class BibleRepository(
         return succeeded to refs.size
     }
 
-    suspend fun getChapter(reference: String): Result<ChapterResult> {
+    suspend fun getChapter(reference: String, forceRefresh: Boolean = false): Result<ChapterResult> {
         val key = reference.trim()
-        val cached = db.chapterCacheDao().getByReference(key)
-        if (cached != null) {
-            val verses = runCatching {
-                json.decodeFromString<List<VerseItem>>(cached.versesJson)
-            }.getOrDefault(emptyList())
-            if (verses.isNotEmpty()) {
-                return Result.success(
-                    ChapterResult(
-                        reference = cached.referenceKey,
-                        translationName = cached.translationName,
-                        verses = verses,
-                        isFromCache = true
+        if (!forceRefresh) {
+            val cached = db.chapterCacheDao().getByReference(key)
+            if (cached != null) {
+                val verses = runCatching {
+                    json.decodeFromString<List<VerseItem>>(cached.versesJson)
+                }.getOrDefault(emptyList())
+                if (verses.isNotEmpty()) {
+                    return Result.success(
+                        ChapterResult(
+                            reference = cached.referenceKey,
+                            translationName = cached.translationName,
+                            verses = verses,
+                            isFromCache = true
+                        )
                     )
-                )
+                }
             }
         }
 

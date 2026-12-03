@@ -84,7 +84,7 @@ class StoryViewModel(application: Application) : AndroidViewModel(application) {
         startTimer()
     }
 
-    fun fetchChapter(reference: String) {
+    fun fetchChapter(reference: String, forceRefresh: Boolean = false) {
         val cleanRef = reference.trim()
         viewModelScope.launch {
             _uiState.update {
@@ -94,7 +94,7 @@ class StoryViewModel(application: Application) : AndroidViewModel(application) {
                     chapterError = null
                 )
             }
-            repo.getChapter(cleanRef)
+            repo.getChapter(cleanRef, forceRefresh = forceRefresh)
                 .onSuccess { result ->
                     _uiState.update {
                         it.copy(
@@ -102,7 +102,8 @@ class StoryViewModel(application: Application) : AndroidViewModel(application) {
                             verses = result.verses,
                             translationName = result.translationName,
                             isFromCache = result.isFromCache,
-                            isLoadingChapter = false
+                            isLoadingChapter = false,
+                            snackbarMessage = if (forceRefresh) "Updated ${result.reference} offline copy" else it.snackbarMessage
                         )
                     }
                 }

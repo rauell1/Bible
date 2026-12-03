@@ -21,6 +21,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.AssistChip
@@ -147,13 +148,32 @@ fun StoryReaderScreen(
                                     tts.stop()
                                     isSpeaking = false
                                 } else {
-                                    val spokenText = if (selectedTab == 0) {
-                                        "${hero.name}. ${hero.title}. ${hero.simpleStory}. Life lesson: ${hero.lifeLesson}"
+                                    if (selectedTab == 0) {
+                                        val paragraphs = buildList {
+                                            add("${hero.name}. ${hero.title}.")
+                                            addAll(
+                                                hero.simpleStory
+                                                    .split("\n\n")
+                                                    .map { it.trim() }
+                                                    .filter { it.isNotEmpty() }
+                                            )
+                                            add("Life lesson: ${hero.lifeLesson}")
+                                        }
+                                        paragraphs.forEachIndexed { idx, chunk ->
+                                            val mode = if (idx == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
+                                            tts.speak(chunk, mode, null, "story_tts_$idx")
+                                        }
                                     } else {
-                                        state.verses.joinToString(" ") { it.text }
-                                            .ifBlank { hero.simpleStory }
+                                        val versesToRead = state.verses
+                                        if (versesToRead.isNotEmpty()) {
+                                            tts.speak(activeRef, TextToSpeech.QUEUE_FLUSH, null, "story_bible_hdr")
+                                            versesToRead.forEachIndexed { idx, v ->
+                                                tts.speak(v.text, TextToSpeech.QUEUE_ADD, null, "story_bible_$idx")
+                                            }
+                                        } else {
+                                            tts.speak(hero.simpleStory, TextToSpeech.QUEUE_FLUSH, null, "story_fallback")
+                                        }
                                     }
-                                    tts.speak(spokenText.take(3800), TextToSpeech.QUEUE_FLUSH, null, "story_tts")
                                     isSpeaking = true
                                 }
                             }
@@ -389,12 +409,24 @@ fun StoryReaderScreen(
                                 }
                             }
                             item {
-                                Text(
-                                    text = "$activeRef (${state.translationName})" +
-                                        if (state.isFromCache) " • Offline" else "",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "$activeRef (${state.translationName})" +
+                                            if (state.isFromCache) " • Offline" else " • Updated",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                    IconButton(onClick = { viewModel.fetchChapter(activeRef, forceRefresh = true) }) {
+                                        Icon(
+                                            imageVector = Icons.Default.Refresh,
+                                            contentDescription = "Update chapter"
+                                        )
+                                    }
+                                }
                             }
                             items(state.verses, key = { it.verse }) { verse ->
                                 val verseRef = "$activeRef:${verse.verse}"

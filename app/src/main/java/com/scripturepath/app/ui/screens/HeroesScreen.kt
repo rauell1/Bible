@@ -69,7 +69,7 @@ fun HeroesScreen(
     Column(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             Text(
-                text = "Bible Heroes (Gen – Rev)",
+                text = "Bible Heroes (Genesis to Revelation)",
                 style = MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.primary
             )

@@ -376,7 +376,7 @@ fun MilestonesScreen(
                         }
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "ScripturePath bridges authentic, unedited Bible chapters (Genesis to Revelation) with ultra-simple character stories anyone can understand—complete with daily reading goals, a live timer, read-aloud audio, offline chapter caching, and automatic GitHub Releases updates.",
+                            text = "ScripturePath bridges authentic, unedited Bible chapters (Genesis to Revelation) with elaborate, easy-to-read character stories anyone can understand, complete with daily reading goals, a live timer, read-aloud audio, offline chapter caching, and automatic GitHub Releases updates.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

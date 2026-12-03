@@ -41,7 +41,7 @@ class BibleViewModel(application: Application) : AndroidViewModel(application) {
         loadChapter(BibleCatalog.books.first(), 1)
     }
 
-    fun loadChapter(book: BibleBookInfo, chapter: Int) {
+    fun loadChapter(book: BibleBookInfo, chapter: Int, forceRefresh: Boolean = false) {
         val safeChapter = chapter.coerceIn(1, book.chapters)
         _uiState.update {
             it.copy(
@@ -53,14 +53,15 @@ class BibleViewModel(application: Application) : AndroidViewModel(application) {
         }
         viewModelScope.launch {
             val ref = "${book.name} $safeChapter"
-            repo.getChapter(ref)
+            repo.getChapter(ref, forceRefresh = forceRefresh)
                 .onSuccess { res ->
                     _uiState.update {
                         it.copy(
                             verses = res.verses,
                             translationName = res.translationName,
                             isFromCache = res.isFromCache,
-                            isLoading = false
+                            isLoading = false,
+                            snackbarMessage = if (forceRefresh) "Updated $ref offline copy" else it.snackbarMessage
                         )
                     }
                 }
@@ -73,6 +74,11 @@ class BibleViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
         }
+    }
+
+    fun refreshCurrentChapter() {
+        val state = _uiState.value
+        loadChapter(state.selectedBook, state.selectedChapter, forceRefresh = true)
     }
 
     fun bookmarkVerse(verse: VerseItem) {

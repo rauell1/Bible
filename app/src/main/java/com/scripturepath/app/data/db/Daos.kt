@@ -32,6 +32,40 @@ interface CharacterDao {
     @Query("UPDATE characters SET sortOrder = :sortOrder WHERE id = :id")
     suspend fun updateSortOrder(id: Int, sortOrder: Int)
 
+    @Query(
+        """
+        UPDATE characters SET
+            name = :name,
+            title = :title,
+            testament = :testament,
+            era = :era,
+            bookAndChapter = :bookAndChapter,
+            additionalRefs = :additionalRefs,
+            summary = :summary,
+            simpleStory = :simpleStory,
+            lifeLesson = :lifeLesson,
+            reflectionQuestion = :reflectionQuestion,
+            estimatedMinutes = :estimatedMinutes,
+            sortOrder = :sortOrder
+        WHERE id = :id
+        """
+    )
+    suspend fun updateSeedContent(
+        id: Int,
+        name: String,
+        title: String,
+        testament: String,
+        era: String,
+        bookAndChapter: String,
+        additionalRefs: String,
+        summary: String,
+        simpleStory: String,
+        lifeLesson: String,
+        reflectionQuestion: String,
+        estimatedMinutes: Int,
+        sortOrder: Int
+    )
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertAll(characters: List<CharacterEntity>)
 
