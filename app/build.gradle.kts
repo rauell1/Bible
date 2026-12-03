@@ -7,9 +7,27 @@ plugins {
 }
 
 val githubOwner: String = (project.findProperty("githubOwner") as? String)
-    ?.takeIf { it.isNotBlank() } ?: "YOUR_GITHUB_USERNAME"
+    ?.takeIf { it.isNotBlank() } ?: "rauell1"
 val githubRepo: String = (project.findProperty("githubRepo") as? String)
-    ?.takeIf { it.isNotBlank() } ?: "scripturepath"
+    ?.takeIf { it.isNotBlank() } ?: "Bible"
+val appVersionName: String = (project.findProperty("versionName") as? String)
+    ?.takeIf { it.isNotBlank() } ?: "1.0.0"
+val appVersionCode: Int = (project.findProperty("versionCode") as? String)
+    ?.toIntOrNull() ?: 1
+
+val keystorePath: String? = (project.findProperty("keystorePath") as? String)
+    ?.takeIf { it.isNotBlank() } ?: System.getenv("KEYSTORE_PATH")?.takeIf { it.isNotBlank() }
+val keystorePassword: String? = (project.findProperty("keystorePassword") as? String)
+    ?.takeIf { it.isNotBlank() } ?: System.getenv("KEYSTORE_PASSWORD")?.takeIf { it.isNotBlank() }
+val keyAliasProp: String? = (project.findProperty("keyAlias") as? String)
+    ?.takeIf { it.isNotBlank() } ?: System.getenv("KEY_ALIAS")?.takeIf { it.isNotBlank() }
+val keyPasswordProp: String? = (project.findProperty("keyPassword") as? String)
+    ?.takeIf { it.isNotBlank() } ?: System.getenv("KEY_PASSWORD")?.takeIf { it.isNotBlank() }
+val hasReleaseSigning = !keystorePath.isNullOrBlank() &&
+    !keystorePassword.isNullOrBlank() &&
+    !keyAliasProp.isNullOrBlank() &&
+    !keyPasswordProp.isNullOrBlank() &&
+    file(keystorePath).exists()
 
 android {
     namespace = "com.scripturepath.app"
@@ -19,8 +37,8 @@ android {
         applicationId = "com.scripturepath.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -31,10 +49,26 @@ android {
         buildConfigField("String", "GITHUB_REPO", "\"$githubRepo\"")
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(keystorePath!!)
+                storePassword = keystorePassword
+                keyAlias = keyAliasProp
+                keyPassword = keyPasswordProp
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            signingConfig = if (hasReleaseSigning) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

@@ -2,6 +2,9 @@ package com.scripturepath.app.updater
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import androidx.core.content.FileProvider
 import com.scripturepath.app.BuildConfig
 import kotlinx.coroutines.Dispatchers
@@ -80,9 +83,15 @@ class GitHubReleaseUpdater(private val context: Context) {
                 val currentClean = BuildConfig.VERSION_NAME.trimStart('v', 'V')
 
                 if (isNewerVersion(latestClean, currentClean)) {
-                    val apkAsset = release.assets.firstOrNull {
-                        it.name.contains("universal", ignoreCase = true) && it.name.endsWith(".apk")
-                    } ?: release.assets.firstOrNull { it.name.endsWith(".apk") }
+                    val apkAssets = release.assets.filter { it.name.endsWith(".apk", ignoreCase = true) }
+                    val apkAsset = apkAssets.firstOrNull {
+                        it.name.contains("universal", ignoreCase = true) &&
+                            !it.name.contains("unsigned", ignoreCase = true)
+                    } ?: apkAssets.firstOrNull {
+                        it.name.contains("universal", ignoreCase = true)
+                    } ?: apkAssets.firstOrNull {
+                        !it.name.contains("unsigned", ignoreCase = true)
+                    } ?: apkAssets.firstOrNull()
 
                     UpdateCheckResult.UpdateAvailable(
                         latestVersion = release.tagName,
@@ -101,6 +110,19 @@ class GitHubReleaseUpdater(private val context: Context) {
 
     suspend fun downloadAndInstallApk(downloadUrl: String): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                !context.packageManager.canRequestPackageInstalls()
+            ) {
+                val settingsIntent = Intent(
+                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:${context.packageName}")
+                ).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                context.startActivity(settingsIntent)
+                return@runCatching
+            }
+
             val updatesDir = File(context.cacheDir, "updates").apply { mkdirs() }
             val apkFile = File(updatesDir, "scripturepath-update.apk")
             val request = Request.Builder().url(downloadUrl).build()
