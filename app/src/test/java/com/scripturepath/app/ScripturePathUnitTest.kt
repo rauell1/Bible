@@ -136,15 +136,19 @@ class ScripturePathUnitTest {
     @Test
     fun readingPlansAndTranslationsAreValidAndDashFree() {
         val validHeroIds = BibleCharacterSeed.characters.map { it.id }.toSet()
-        assertEquals(5, ReadingPlansCatalog.plans.size)
+        assertEquals(16, ReadingPlansCatalog.plans.size)
+        assertEquals(16, ReadingPlansCatalog.plans.map { it.id }.toSet().size)
         ReadingPlansCatalog.plans.forEach { plan ->
             assertTrue(plan.heroIds.isNotEmpty())
+            assertTrue(plan.category.isNotBlank())
             assertEquals(plan.heroIds.size, plan.heroIds.toSet().size)
             assertTrue(plan.heroIds.all { it in validHeroIds })
-            val text = "${plan.title} ${plan.subtitle}"
+            val text = "${plan.title} ${plan.subtitle} ${plan.category}"
             assertFalse(text.contains('\u2014'))
             assertFalse(text.contains('\u2013'))
         }
+        assertEquals(28, ReadingPlansCatalog.planById("old_testament_28").heroIds.size)
+        assertEquals(12, ReadingPlansCatalog.planById("new_testament_12").heroIds.size)
         assertEquals(40, ReadingPlansCatalog.planById("genesis_to_revelation").heroIds.size)
         assertEquals(listOf("web", "bbe", "kjv"), ReadingPlansCatalog.translations.map { it.code })
 

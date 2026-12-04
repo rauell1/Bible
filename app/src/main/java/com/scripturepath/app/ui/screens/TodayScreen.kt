@@ -38,6 +38,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -117,6 +118,18 @@ fun TodayScreen(
     }
 
     if (showPlansSheet) {
+        var selectedCategory by remember { mutableStateOf("All") }
+        val completedIds = remember(state.allCharacters) {
+            state.allCharacters.filter { it.isCompleted }.map { it.id }.toSet()
+        }
+        val filteredPlans = remember(selectedCategory) {
+            if (selectedCategory == "All") {
+                ReadingPlansCatalog.plans
+            } else {
+                ReadingPlansCatalog.plans.filter { it.category == selectedCategory }
+            }
+        }
+
         ModalBottomSheet(
             onDismissRequest = { showPlansSheet = false },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -124,46 +137,81 @@ fun TodayScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
                 Text(
-                    text = "Choose a Guided Reading Plan",
+                    text = "Guided Reading Plans (${ReadingPlansCatalog.plans.size})",
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.primary
                 )
-                ReadingPlansCatalog.plans.forEach { plan ->
-                    val isSelected = plan.id == state.activePlan.id
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        onClick = {
-                            viewModel.selectReadingPlan(plan.id)
-                            showPlansSheet = false
-                        },
-                        shape = RoundedCornerShape(14.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = if (isSelected) {
-                                MaterialTheme.colorScheme.primaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
-                            }
+                Spacer(modifier = Modifier.height(8.dp))
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(ReadingPlansCatalog.planCategories) { cat ->
+                        FilterChip(
+                            selected = selectedCategory == cat,
+                            onClick = { selectedCategory = cat },
+                            label = { Text(cat) }
                         )
-                    ) {
-                        Column(modifier = Modifier.padding(14.dp)) {
-                            Text(
-                                text = plan.title + if (isSelected) " (Active)" else "",
-                                style = MaterialTheme.typography.titleMedium
+                    }
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(440.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    contentPadding = PaddingValues(bottom = 24.dp)
+                ) {
+                    items(filteredPlans, key = { it.id }) { plan ->
+                        val isSelected = plan.id == state.activePlan.id
+                        val doneCount = plan.heroIds.count { it in completedIds }
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = {
+                                viewModel.selectReadingPlan(plan.id)
+                                showPlansSheet = false
+                            },
+                            shape = RoundedCornerShape(14.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = if (isSelected) {
+                                    MaterialTheme.colorScheme.primaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+                                }
                             )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = plan.subtitle,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                        ) {
+                            Column(modifier = Modifier.padding(14.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = plan.category,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                    Text(
+                                        text = "$doneCount/${plan.heroIds.size} done" + if (isSelected) " • Active" else "",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = plan.title,
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = plan.subtitle,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
                     }
                 }
-                Spacer(modifier = Modifier.height(16.dp))
             }
         }
     }
