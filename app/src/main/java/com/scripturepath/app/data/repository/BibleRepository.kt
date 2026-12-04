@@ -8,6 +8,7 @@ import com.scripturepath.app.data.db.CharacterEntity
 import com.scripturepath.app.data.db.DailySecondsRow
 import com.scripturepath.app.data.db.HeroLearningEntity
 import com.scripturepath.app.data.db.ReadingSessionEntity
+import com.scripturepath.app.data.db.VerseHighlightEntity
 import com.scripturepath.app.data.remote.BibleApiService
 import com.scripturepath.app.data.remote.VerseItem
 import kotlinx.coroutines.flow.Flow
@@ -62,6 +63,43 @@ class BibleRepository(
     fun observeMasteredCount(): Flow<Int> = db.heroLearningDao().observeMasteredCount()
 
     fun observeMemorizedCount(): Flow<Int> = db.heroLearningDao().observeMemorizedCount()
+
+    fun observeVerseHighlights(): Flow<List<VerseHighlightEntity>> =
+        db.verseHighlightDao().observeAll()
+
+    suspend fun setVerseHighlight(reference: String, colorName: String?) {
+        if (colorName.isNullOrBlank()) {
+            db.verseHighlightDao().deleteByReference(reference)
+        } else {
+            db.verseHighlightDao().upsert(
+                VerseHighlightEntity(
+                    reference = reference,
+                    colorName = colorName,
+                    updatedAtMillis = System.currentTimeMillis()
+                )
+            )
+        }
+    }
+
+    suspend fun searchOfflineCachedVerses(query: String, limit: Int = 20): List<Pair<String, String>> {
+        val q = query.trim()
+        if (q.length < 2) return emptyList()
+        val matches = mutableListOf<Pair<String, String>>()
+        val chapters = db.chapterCacheDao().getAll()
+        for (ch in chapters) {
+            val cleanRef = ch.referenceKey.substringAfter("|", ch.referenceKey)
+            val verses = runCatching {
+                json.decodeFromString<List<VerseItem>>(ch.versesJson)
+            }.getOrDefault(emptyList())
+            for (v in verses) {
+                if (v.text.contains(q, ignoreCase = true)) {
+                    matches.add("$cleanRef:${v.verse}" to v.text)
+                    if (matches.size >= limit) return matches
+                }
+            }
+        }
+        return matches
+    }
 
     suspend fun saveReflectionNote(characterId: Int, note: String) {
         val existing = db.heroLearningDao().getByCharacterId(characterId)
@@ -195,10 +233,17 @@ class BibleRepository(
         return succeeded to refs.size
     }
 
-    suspend fun getChapter(reference: String, forceRefresh: Boolean = false): Result<ChapterResult> {
+    suspend fun getChapter(
+        reference: String,
+        translationCode: String = "web",
+        forceRefresh: Boolean = false
+    ): Result<ChapterResult> {
         val key = reference.trim()
+        val trans = translationCode.lowercase().ifBlank { "web" }
+        val cacheKey = "$trans|$key"
         if (!forceRefresh) {
-            val cached = db.chapterCacheDao().getByReference(key)
+            val cached = db.chapterCacheDao().getByReference(cacheKey)
+                ?: if (trans == "web") db.chapterCacheDao().getByReference(key) else null
             if (cached != null) {
                 val verses = runCatching {
                     json.decodeFromString<List<VerseItem>>(cached.versesJson)
@@ -206,7 +251,7 @@ class BibleRepository(
                 if (verses.isNotEmpty()) {
                     return Result.success(
                         ChapterResult(
-                            reference = cached.referenceKey,
+                            reference = key,
                             translationName = cached.translationName,
                             verses = verses,
                             isFromCache = true
@@ -216,14 +261,14 @@ class BibleRepository(
             }
         }
 
-        return apiService.fetchChapter(key).map { apiResp ->
+        return apiService.fetchChapter(key, trans).map { apiResp ->
             val verseItems = apiResp.verses.map {
                 VerseItem(verse = it.verse, text = it.text.trim())
             }
             val firstVerse = apiResp.verses.firstOrNull()
             db.chapterCacheDao().upsert(
                 ChapterCacheEntity(
-                    referenceKey = key,
+                    referenceKey = cacheKey,
                     bookName = firstVerse?.bookName ?: key.substringBeforeLast(" "),
                     chapterNumber = firstVerse?.chapter ?: 1,
                     translationName = apiResp.translationName,

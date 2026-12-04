@@ -59,6 +59,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.scripturepath.app.data.learning.ReadingPlansCatalog
+import com.scripturepath.app.ui.components.LiveReadingTimerPill
 import com.scripturepath.app.ui.components.VerseCard
 import com.scripturepath.app.viewmodel.BibleCatalog
 import com.scripturepath.app.viewmodel.BibleViewModel
@@ -68,12 +70,15 @@ import java.util.Locale
 @Composable
 fun BibleBrowserScreen(
     viewModel: BibleViewModel,
+    onOpenCharacter: (Int) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsState()
     var showBookSheet by remember { mutableStateOf(false) }
     var showChapterSheet by remember { mutableStateOf(false) }
+    var showGlobalSearchSheet by remember { mutableStateOf(false) }
     var bookSearch by remember { mutableStateOf("") }
+    var globalQuery by remember { mutableStateOf("") }
     var testamentFilter by remember { mutableStateOf("All") }
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -91,14 +96,16 @@ fun BibleBrowserScreen(
         instance
     }
 
-    DisposableEffect(tts) {
+    DisposableEffect(Unit) {
+        viewModel.onScreenVisible(true)
         onDispose {
+            viewModel.onScreenVisible(false)
             tts.stop()
             tts.shutdown()
         }
     }
 
-    LaunchedEffect(state.selectedBook.name, state.selectedChapter) {
+    LaunchedEffect(state.selectedBook.name, state.selectedChapter, state.translationCode) {
         if (isSpeaking) {
             tts.stop()
             isSpeaking = false
@@ -263,6 +270,82 @@ fun BibleBrowserScreen(
         }
     }
 
+    if (showGlobalSearchSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showGlobalSearchSheet = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+            ) {
+                Text(
+                    text = "Search Stories, Verses & Offline Bible",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = globalQuery,
+                    onValueChange = {
+                        globalQuery = it
+                        viewModel.runGlobalSearch(it)
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = { Text("Search courage, shepherd, forgiveness, David...") },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp)
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                if (state.isSearching) {
+                    Box(modifier = Modifier.fillMaxWidth().height(120.dp), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(420.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        contentPadding = PaddingValues(bottom = 24.dp)
+                    ) {
+                        items(state.searchResults) { res ->
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                onClick = {
+                                    if (res.heroId != null) {
+                                        showGlobalSearchSheet = false
+                                        onOpenCharacter(res.heroId)
+                                    }
+                                },
+                                shape = RoundedCornerShape(12.dp),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+                                )
+                            ) {
+                                Column(modifier = Modifier.padding(12.dp)) {
+                                    Text(
+                                        text = "${res.category} • ${res.title}",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text(
+                                        text = res.subtitle,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        maxLines = 3
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
         snackbarHost = { SnackbarHost(snackbarHostState) }
@@ -272,11 +355,11 @@ fun BibleBrowserScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            // Book, Chapter, Refresh, and Read-Aloud Bar
+            // Book & Chapter Navigation Bar
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -305,6 +388,35 @@ fun BibleBrowserScreen(
                     ) {
                         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Next chapter")
                     }
+                }
+            }
+
+            // Translation Switcher, Live Reading Timer, & Global Search Bar
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    ReadingPlansCatalog.translations.forEach { trans ->
+                        FilterChip(
+                            selected = state.translationCode.equals(trans.code, ignoreCase = true),
+                            onClick = { viewModel.setTranslation(trans.code) },
+                            label = { Text(trans.shortLabel) }
+                        )
+                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = { showGlobalSearchSheet = true }) {
+                        Icon(Icons.Default.Search, contentDescription = "Search Bible and stories")
+                    }
+                    LiveReadingTimerPill(
+                        elapsedSeconds = state.elapsedSeconds,
+                        isRunning = state.isTimerRunning,
+                        onToggle = viewModel::toggleTimer
+                    )
                 }
             }
 
@@ -390,7 +502,9 @@ fun BibleBrowserScreen(
                                 verseNumber = verse.verse,
                                 text = verse.text,
                                 isBookmarked = state.bookmarkedRefs.contains(verseRef),
+                                highlightColorName = state.highlights[verseRef],
                                 onBookmark = { viewModel.bookmarkVerse(verse) },
+                                onCycleHighlight = { viewModel.cycleHighlight(verse) },
                                 onShare = {
                                     val shareIntent = Intent(Intent.ACTION_SEND).apply {
                                         type = "text/plain"

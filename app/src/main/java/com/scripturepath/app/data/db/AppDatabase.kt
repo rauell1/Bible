@@ -16,9 +16,10 @@ import kotlinx.coroutines.launch
         ChapterCacheEntity::class,
         ReadingSessionEntity::class,
         BookmarkEntity::class,
-        HeroLearningEntity::class
+        HeroLearningEntity::class,
+        VerseHighlightEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -27,6 +28,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun readingSessionDao(): ReadingSessionDao
     abstract fun bookmarkDao(): BookmarkDao
     abstract fun heroLearningDao(): HeroLearningDao
+    abstract fun verseHighlightDao(): VerseHighlightDao
 
     companion object {
         @Volatile
@@ -51,6 +53,21 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_2_3: Migration = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `verse_highlights` (
+                        `reference` TEXT NOT NULL,
+                        `colorName` TEXT NOT NULL,
+                        `updatedAtMillis` INTEGER NOT NULL,
+                        PRIMARY KEY(`reference`)
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -58,7 +75,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "scripturepath.db"
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .addCallback(object : Callback() {
                         override fun onCreate(db: SupportSQLiteDatabase) {
                             super.onCreate(db)

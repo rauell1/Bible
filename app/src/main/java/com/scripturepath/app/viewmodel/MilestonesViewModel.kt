@@ -161,6 +161,44 @@ class MilestonesViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch { prefs.setThemeMode(mode) }
     }
 
+    fun setBibleTranslation(code: String) {
+        viewModelScope.launch {
+            prefs.setBibleTranslation(code)
+            snackbarMessage.value = "Bible translation updated to ${code.uppercase()}"
+        }
+    }
+
+    fun buildStudyJournalExportText(): String {
+        val state = uiState.value
+        val sb = StringBuilder()
+        sb.appendLine("ScripturePath Study Journal")
+        sb.appendLine("===========================")
+        sb.appendLine("Heroes Read: ${state.completedHeroes}/${state.totalHeroes}")
+        sb.appendLine("Quizzes Mastered: ${state.masteredHeroes}/${state.totalHeroes}")
+        sb.appendLine("Memory Verses Learned: ${state.memorizedVerses}/${state.totalHeroes}")
+        sb.appendLine("Total Reading Time: ${state.totalSeconds / 60} minutes")
+        sb.appendLine()
+        if (state.journalEntries.isNotEmpty()) {
+            sb.appendLine("MY REFLECTIONS")
+            sb.appendLine("--------------")
+            state.journalEntries.forEach { entry ->
+                sb.appendLine("${entry.heroName} (${entry.bookAndChapter}):")
+                sb.appendLine(entry.note)
+                sb.appendLine()
+            }
+        }
+        if (state.bookmarks.isNotEmpty()) {
+            sb.appendLine("SAVED VERSES")
+            sb.appendLine("------------")
+            state.bookmarks.forEach { bm ->
+                sb.appendLine("${bm.reference}: \"${bm.verseText}\"")
+            }
+            sb.appendLine()
+        }
+        sb.appendLine("Exported from ScripturePath")
+        return sb.toString()
+    }
+
     fun setReminderEnabled(enabled: Boolean) {
         viewModelScope.launch {
             prefs.setReminderEnabled(enabled)

@@ -60,3 +60,10 @@ data class HeroLearningEntity(
     val isVerseMemorized: Boolean = false,
     val updatedAtMillis: Long = System.currentTimeMillis()
 )
+
+@Entity(tableName = "verse_highlights")
+data class VerseHighlightEntity(
+    @PrimaryKey val reference: String,
+    val colorName: String,
+    val updatedAtMillis: Long = System.currentTimeMillis()
+)

@@ -137,7 +137,10 @@ fun ScripturePathNavHost(modifier: Modifier = Modifier) {
                         )
                     }
                     composable(TabRoute.Bible.route) {
-                        BibleBrowserScreen(viewModel = bibleViewModel)
+                        BibleBrowserScreen(
+                            viewModel = bibleViewModel,
+                            onOpenCharacter = { id -> navController.navigate("story/$id") }
+                        )
                     }
                     composable(TabRoute.Milestones.route) {
                         MilestonesScreen(viewModel = milestonesViewModel)

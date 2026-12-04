@@ -24,7 +24,9 @@ data class UserSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val reminderEnabled: Boolean = true,
     val reminderHour: Int = 19,
-    val reminderMinute: Int = 0
+    val reminderMinute: Int = 0,
+    val bibleTranslation: String = "web",
+    val activePlanId: String = "genesis_to_revelation"
 )
 
 class UserPreferences(private val context: Context) {
@@ -36,6 +38,8 @@ class UserPreferences(private val context: Context) {
         val REMINDER_ENABLED = booleanPreferencesKey("reminder_enabled")
         val REMINDER_HOUR = intPreferencesKey("reminder_hour")
         val REMINDER_MINUTE = intPreferencesKey("reminder_minute")
+        val BIBLE_TRANSLATION = stringPreferencesKey("bible_translation")
+        val ACTIVE_PLAN_ID = stringPreferencesKey("active_plan_id")
     }
 
     val settingsFlow: Flow<UserSettings> = context.dataStore.data.map { prefs ->
@@ -47,7 +51,9 @@ class UserPreferences(private val context: Context) {
             themeMode = themeMode,
             reminderEnabled = prefs[Keys.REMINDER_ENABLED] ?: true,
             reminderHour = prefs[Keys.REMINDER_HOUR] ?: 19,
-            reminderMinute = prefs[Keys.REMINDER_MINUTE] ?: 0
+            reminderMinute = prefs[Keys.REMINDER_MINUTE] ?: 0,
+            bibleTranslation = prefs[Keys.BIBLE_TRANSLATION] ?: "web",
+            activePlanId = prefs[Keys.ACTIVE_PLAN_ID] ?: "genesis_to_revelation"
         )
     }
 
@@ -72,5 +78,14 @@ class UserPreferences(private val context: Context) {
             it[Keys.REMINDER_HOUR] = hour.coerceIn(0, 23)
             it[Keys.REMINDER_MINUTE] = minute.coerceIn(0, 59)
         }
+    }
+
+    suspend fun setBibleTranslation(code: String) {
+        val normalized = code.lowercase().takeIf { it in setOf("web", "bbe", "kjv") } ?: "web"
+        context.dataStore.edit { it[Keys.BIBLE_TRANSLATION] = normalized }
+    }
+
+    suspend fun setActivePlanId(planId: String) {
+        context.dataStore.edit { it[Keys.ACTIVE_PLAN_ID] = planId }
     }
 }

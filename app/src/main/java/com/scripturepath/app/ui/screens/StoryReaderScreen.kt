@@ -706,8 +706,12 @@ fun StoryReaderScreen(
                                     verseNumber = verse.verse,
                                     text = verse.text,
                                     isBookmarked = state.bookmarkedRefs.contains(verseRef),
+                                    highlightColorName = state.highlights[verseRef],
                                     onBookmark = {
                                         viewModel.bookmarkVerse(verseRef, verse.text)
+                                    },
+                                    onCycleHighlight = {
+                                        viewModel.cycleHighlight(verseRef)
                                     },
                                     onShare = {
                                         sharePlainText(

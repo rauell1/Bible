@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.ColorLens
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -32,6 +33,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -84,19 +86,40 @@ fun LiveReadingTimerPill(
     }
 }
 
+object VerseHighlightPalette {
+    val order = listOf("GOLD", "MINT", "SKY", "ROSE")
+
+    fun nextColor(current: String?): String? {
+        if (current.isNullOrBlank()) return order.first()
+        val idx = order.indexOf(current)
+        return if (idx == -1 || idx == order.lastIndex) null else order[idx + 1]
+    }
+
+    fun containerColor(colorName: String?, defaultColor: Color): Color = when (colorName) {
+        "GOLD" -> Color(0xFFFFD54F).copy(alpha = 0.30f)
+        "MINT" -> Color(0xFF81C784).copy(alpha = 0.28f)
+        "SKY" -> Color(0xFF64B5F6).copy(alpha = 0.28f)
+        "ROSE" -> Color(0xFFF06292).copy(alpha = 0.24f)
+        else -> defaultColor
+    }
+}
+
 @Composable
 fun VerseCard(
     verseNumber: Int,
     text: String,
     isBookmarked: Boolean = false,
+    highlightColorName: String? = null,
     onBookmark: () -> Unit,
+    onCycleHighlight: (() -> Unit)? = null,
     onShare: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
+    val defaultBg = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
     Card(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+            containerColor = VerseHighlightPalette.containerColor(highlightColorName, defaultBg)
         ),
         shape = RoundedCornerShape(12.dp)
     ) {
@@ -121,10 +144,27 @@ fun VerseCard(
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.weight(1f)
             )
+            if (onCycleHighlight != null) {
+                IconButton(
+                    onClick = onCycleHighlight,
+                    modifier = Modifier.size(34.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.ColorLens,
+                        contentDescription = "Highlight verse",
+                        tint = if (highlightColorName != null) {
+                            MaterialTheme.colorScheme.secondary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
             if (onShare != null) {
                 IconButton(
                     onClick = onShare,
-                    modifier = Modifier.size(36.dp)
+                    modifier = Modifier.size(34.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Share,
@@ -136,7 +176,7 @@ fun VerseCard(
             }
             IconButton(
                 onClick = onBookmark,
-                modifier = Modifier.size(36.dp)
+                modifier = Modifier.size(34.dp)
             ) {
                 Icon(
                     imageVector = if (isBookmarked) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,

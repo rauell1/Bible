@@ -2,7 +2,9 @@ package com.scripturepath.app
 
 import com.scripturepath.app.data.db.BibleCharacterSeed
 import com.scripturepath.app.data.learning.HeroLearningCatalog
+import com.scripturepath.app.data.learning.ReadingPlansCatalog
 import com.scripturepath.app.data.repository.StreakCalculator
+import com.scripturepath.app.ui.components.VerseHighlightPalette
 import com.scripturepath.app.updater.GitHubReleaseUpdater
 import com.scripturepath.app.viewmodel.BibleCatalog
 import org.junit.Assert.assertEquals
@@ -129,5 +131,27 @@ class ScripturePathUnitTest {
 
         val masked = HeroLearningCatalog.maskMemoryVerse("For God so loved the world that he gave his one and only Son")
         assertTrue(masked.contains("_____"))
+    }
+
+    @Test
+    fun readingPlansAndTranslationsAreValidAndDashFree() {
+        val validHeroIds = BibleCharacterSeed.characters.map { it.id }.toSet()
+        assertEquals(5, ReadingPlansCatalog.plans.size)
+        ReadingPlansCatalog.plans.forEach { plan ->
+            assertTrue(plan.heroIds.isNotEmpty())
+            assertEquals(plan.heroIds.size, plan.heroIds.toSet().size)
+            assertTrue(plan.heroIds.all { it in validHeroIds })
+            val text = "${plan.title} ${plan.subtitle}"
+            assertFalse(text.contains('\u2014'))
+            assertFalse(text.contains('\u2013'))
+        }
+        assertEquals(40, ReadingPlansCatalog.planById("genesis_to_revelation").heroIds.size)
+        assertEquals(listOf("web", "bbe", "kjv"), ReadingPlansCatalog.translations.map { it.code })
+
+        assertEquals("GOLD", VerseHighlightPalette.nextColor(null))
+        assertEquals("MINT", VerseHighlightPalette.nextColor("GOLD"))
+        assertEquals("SKY", VerseHighlightPalette.nextColor("MINT"))
+        assertEquals("ROSE", VerseHighlightPalette.nextColor("SKY"))
+        assertEquals(null, VerseHighlightPalette.nextColor("ROSE"))
     }
 }

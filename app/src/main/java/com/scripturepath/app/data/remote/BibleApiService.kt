@@ -42,10 +42,14 @@ class BibleApiService {
         isLenient = true
     }
 
-    suspend fun fetchChapter(reference: String): Result<BibleApiResponse> = withContext(Dispatchers.IO) {
+    suspend fun fetchChapter(
+        reference: String,
+        translationCode: String = "web"
+    ): Result<BibleApiResponse> = withContext(Dispatchers.IO) {
         runCatching {
             val encoded = URLEncoder.encode(reference.trim(), "UTF-8")
-            val url = "https://bible-api.com/$encoded?translation=web"
+            val trans = translationCode.lowercase().ifBlank { "web" }
+            val url = "https://bible-api.com/$encoded?translation=$trans"
             val request = Request.Builder()
                 .url(url)
                 .header("Accept", "application/json")

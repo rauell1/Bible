@@ -81,6 +81,9 @@ interface ChapterCacheDao {
     @Query("SELECT * FROM chapter_cache WHERE referenceKey = :key LIMIT 1")
     suspend fun getByReference(key: String): ChapterCacheEntity?
 
+    @Query("SELECT * FROM chapter_cache")
+    suspend fun getAll(): List<ChapterCacheEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(chapter: ChapterCacheEntity)
 
@@ -159,4 +162,16 @@ interface HeroLearningDao {
 
     @Query("SELECT COUNT(*) FROM hero_learning WHERE isVerseMemorized = 1")
     fun observeMemorizedCount(): Flow<Int>
+}
+
+@Dao
+interface VerseHighlightDao {
+    @Query("SELECT * FROM verse_highlights")
+    fun observeAll(): Flow<List<VerseHighlightEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(highlight: VerseHighlightEntity)
+
+    @Query("DELETE FROM verse_highlights WHERE reference = :reference")
+    suspend fun deleteByReference(reference: String)
 }

@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -56,6 +57,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.scripturepath.app.BuildConfig
+import com.scripturepath.app.data.learning.ReadingPlansCatalog
 import com.scripturepath.app.data.prefs.ThemeMode
 import com.scripturepath.app.ui.components.MilestoneBadge
 import com.scripturepath.app.ui.components.UpdateDialog
@@ -283,6 +285,22 @@ fun MilestonesScreen(
 
                         Spacer(modifier = Modifier.height(8.dp))
 
+                        Text(
+                            text = "Unedited Bible Translation",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            ReadingPlansCatalog.translations.forEach { trans ->
+                                FilterChip(
+                                    selected = state.settings.bibleTranslation.equals(trans.code, ignoreCase = true),
+                                    onClick = { viewModel.setBibleTranslation(trans.code) },
+                                    label = { Text(trans.shortLabel) }
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -479,6 +497,26 @@ fun MilestonesScreen(
                             Text("View Releases on GitHub")
                         }
                     }
+                }
+            }
+
+            // Export & Share Study Journal
+            item {
+                OutlinedButton(
+                    onClick = {
+                        val exportText = viewModel.buildStudyJournalExportText()
+                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_SUBJECT, "My ScripturePath Study Journal")
+                            putExtra(Intent.EXTRA_TEXT, exportText)
+                        }
+                        context.startActivity(Intent.createChooser(shareIntent, "Export Study Journal"))
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Default.Share, contentDescription = null)
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Export & Share Study Journal")
                 }
             }
 

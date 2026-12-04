@@ -10,6 +10,7 @@ import com.scripturepath.app.data.db.HeroLearningEntity
 import com.scripturepath.app.data.learning.HeroLearningCatalog
 import com.scripturepath.app.data.learning.HeroLearningPack
 import com.scripturepath.app.data.remote.VerseItem
+import com.scripturepath.app.ui.components.VerseHighlightPalette
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,13 +39,16 @@ data class StoryUiState(
     val isFromCache: Boolean = false,
     val elapsedSeconds: Int = 0,
     val isTimerRunning: Boolean = true,
+    val translationCode: String = "web",
     val bookmarkedRefs: Set<String> = emptySet(),
+    val highlights: Map<String, String> = emptyMap(),
     val snackbarMessage: String? = null
 )
 
 class StoryViewModel(application: Application) : AndroidViewModel(application) {
     private val app = application as ScripturePathApp
     private val repo = app.repository
+    private val prefs = app.preferences
 
     private val _uiState = MutableStateFlow(StoryUiState())
     val uiState: StateFlow<StoryUiState> = _uiState.asStateFlow()
@@ -63,6 +67,16 @@ class StoryViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             repo.observeBookmarkedReferences().collect { refs ->
                 _uiState.update { it.copy(bookmarkedRefs = refs.toSet()) }
+            }
+        }
+        viewModelScope.launch {
+            repo.observeVerseHighlights().collect { list ->
+                _uiState.update { it.copy(highlights = list.associate { h -> h.reference to h.colorName }) }
+            }
+        }
+        viewModelScope.launch {
+            prefs.settingsFlow.collect { settings ->
+                _uiState.update { it.copy(translationCode = settings.bibleTranslation) }
             }
         }
     }
@@ -133,7 +147,11 @@ class StoryViewModel(application: Application) : AndroidViewModel(application) {
                     chapterError = null
                 )
             }
-            repo.getChapter(cleanRef, forceRefresh = forceRefresh)
+            repo.getChapter(
+                reference = cleanRef,
+                translationCode = _uiState.value.translationCode,
+                forceRefresh = forceRefresh
+            )
                 .onSuccess { result ->
                     _uiState.update {
                         it.copy(
@@ -221,6 +239,13 @@ class StoryViewModel(application: Application) : AndroidViewModel(application) {
                     snackbarMessage = if (saved) "Saved $reference to bookmarks" else "Removed $reference from bookmarks"
                 )
             }
+        }
+    }
+
+    fun cycleHighlight(reference: String) {
+        val nextColor = VerseHighlightPalette.nextColor(_uiState.value.highlights[reference])
+        viewModelScope.launch {
+            repo.setVerseHighlight(reference, nextColor)
         }
     }
 

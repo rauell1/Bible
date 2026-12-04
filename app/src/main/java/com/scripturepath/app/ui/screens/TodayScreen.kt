@@ -31,15 +31,22 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Psychology
+import androidx.compose.material.icons.filled.Route
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -52,11 +59,13 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.scripturepath.app.data.db.CharacterEntity
+import com.scripturepath.app.data.learning.ReadingPlansCatalog
 import com.scripturepath.app.ui.components.BibleJourneyMapCard
 import com.scripturepath.app.ui.components.JourneyEraNode
 import com.scripturepath.app.viewmodel.DailyRecallItem
 import com.scripturepath.app.viewmodel.TodayViewModel
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TodayScreen(
     viewModel: TodayViewModel,
@@ -65,6 +74,7 @@ fun TodayScreen(
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsState()
+    var showPlansSheet by remember { mutableStateOf(false) }
     val goalSeconds = (state.dailyGoalMinutes * 60).coerceAtLeast(60)
     val rawProgress = (state.todaySeconds.toFloat() / goalSeconds.toFloat()).coerceIn(0f, 1f)
     val progress by animateFloatAsState(
@@ -104,6 +114,58 @@ fun TodayScreen(
                     totalCount = list.size
                 )
             }
+    }
+
+    if (showPlansSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showPlansSheet = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = "Choose a Guided Reading Plan",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                ReadingPlansCatalog.plans.forEach { plan ->
+                    val isSelected = plan.id == state.activePlan.id
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = {
+                            viewModel.selectReadingPlan(plan.id)
+                            showPlansSheet = false
+                        },
+                        shape = RoundedCornerShape(14.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = if (isSelected) {
+                                MaterialTheme.colorScheme.primaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+                            }
+                        )
+                    ) {
+                        Column(modifier = Modifier.padding(14.dp)) {
+                            Text(
+                                text = plan.title + if (isSelected) " (Active)" else "",
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = plan.subtitle,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(16.dp))
+            }
+        }
     }
 
     LazyColumn(
@@ -199,6 +261,70 @@ fun TodayScreen(
         if (journeyNodes.isNotEmpty()) {
             item {
                 BibleJourneyMapCard(nodes = journeyNodes)
+            }
+        }
+
+        // Guided Reading Plan Card
+        item {
+            val planRatio = (state.planCompletedCount.toFloat() / state.planTotalCount.toFloat()).coerceIn(0f, 1f)
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+                )
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Default.Route,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = state.activePlan.title,
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                        }
+                        TextButton(onClick = { showPlansSheet = true }) {
+                            Text("Switch Plan")
+                        }
+                    }
+                    Text(
+                        text = state.activePlan.subtitle,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    LinearProgressIndicator(
+                        progress = { planRatio },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "${state.planCompletedCount} of ${state.planTotalCount} completed",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        state.nextPlanHero?.let { next ->
+                            FilledTonalButton(onClick = { onOpenCharacter(next.id) }) {
+                                Text("Continue: ${next.name}")
+                            }
+                        }
+                    }
+                }
             }
         }
 
