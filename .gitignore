@@ -11,3 +11,19 @@
 *.jks
 *.keystore
 !debug.keystore
+
+# LanCast: generated output, SDKs, signing material, dependencies
+**/build/
+**/local.properties
+**/node_modules/
+**/dist/
+**/dist-electron/
+**/release/
+**/.gradle/
+*.apk
+*.exe
+*.jar
+*.jks
+*.keystore
+*.log
+.env*
