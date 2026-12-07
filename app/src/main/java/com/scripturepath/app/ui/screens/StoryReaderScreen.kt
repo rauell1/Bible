@@ -199,6 +199,7 @@ fun StoryReaderScreen(
                                     tts.stop()
                                     isSpeaking = false
                                 } else {
+                                    tts.setSpeechRate(state.ttsSpeechRate)
                                     if (selectedTab == 0) {
                                         val paragraphs = buildList {
                                             add("${hero.name}. ${hero.title}.")

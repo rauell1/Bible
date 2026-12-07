@@ -11,6 +11,9 @@ interface CharacterDao {
     @Query("SELECT * FROM characters ORDER BY sortOrder ASC")
     fun observeAll(): Flow<List<CharacterEntity>>
 
+    @Query("SELECT * FROM characters ORDER BY sortOrder ASC")
+    suspend fun getAllOnce(): List<CharacterEntity>
+
     @Query("SELECT * FROM characters WHERE id = :id LIMIT 1")
     fun observeById(id: Int): Flow<CharacterEntity?>
 
@@ -110,6 +113,9 @@ interface ReadingSessionDao {
     @Query("SELECT DISTINCT dateIso FROM reading_sessions ORDER BY dateIso DESC")
     fun observeActiveDates(): Flow<List<String>>
 
+    @Query("SELECT * FROM reading_sessions ORDER BY timestampMillis ASC")
+    suspend fun getAllOnce(): List<ReadingSessionEntity>
+
     @Query(
         """
         SELECT dateIso, COALESCE(SUM(secondsRead), 0) AS totalSeconds
@@ -126,6 +132,9 @@ interface ReadingSessionDao {
 interface BookmarkDao {
     @Query("SELECT * FROM bookmarks ORDER BY createdAtMillis DESC")
     fun observeAll(): Flow<List<BookmarkEntity>>
+
+    @Query("SELECT * FROM bookmarks ORDER BY createdAtMillis DESC")
+    suspend fun getAllOnce(): List<BookmarkEntity>
 
     @Query("SELECT reference FROM bookmarks")
     fun observeReferences(): Flow<List<String>>
@@ -148,6 +157,9 @@ interface HeroLearningDao {
     @Query("SELECT * FROM hero_learning")
     fun observeAll(): Flow<List<HeroLearningEntity>>
 
+    @Query("SELECT * FROM hero_learning")
+    suspend fun getAllOnce(): List<HeroLearningEntity>
+
     @Query("SELECT * FROM hero_learning WHERE characterId = :characterId LIMIT 1")
     fun observeByCharacterId(characterId: Int): Flow<HeroLearningEntity?>
 
@@ -168,6 +180,9 @@ interface HeroLearningDao {
 interface VerseHighlightDao {
     @Query("SELECT * FROM verse_highlights")
     fun observeAll(): Flow<List<VerseHighlightEntity>>
+
+    @Query("SELECT * FROM verse_highlights")
+    suspend fun getAllOnce(): List<VerseHighlightEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(highlight: VerseHighlightEntity)

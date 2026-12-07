@@ -40,6 +40,7 @@ data class StoryUiState(
     val elapsedSeconds: Int = 0,
     val isTimerRunning: Boolean = true,
     val translationCode: String = "web",
+    val ttsSpeechRate: Float = 1.0f,
     val bookmarkedRefs: Set<String> = emptySet(),
     val highlights: Map<String, String> = emptyMap(),
     val snackbarMessage: String? = null
@@ -76,7 +77,12 @@ class StoryViewModel(application: Application) : AndroidViewModel(application) {
         }
         viewModelScope.launch {
             prefs.settingsFlow.collect { settings ->
-                _uiState.update { it.copy(translationCode = settings.bibleTranslation) }
+                _uiState.update {
+                    it.copy(
+                        translationCode = settings.bibleTranslation,
+                        ttsSpeechRate = settings.ttsSpeechRate
+                    )
+                }
             }
         }
     }

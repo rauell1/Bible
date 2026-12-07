@@ -31,7 +31,9 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Psychology
+import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.Route
+import androidx.compose.material.icons.filled.Style
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -62,7 +64,9 @@ import androidx.compose.ui.unit.dp
 import com.scripturepath.app.data.db.CharacterEntity
 import com.scripturepath.app.data.learning.ReadingPlansCatalog
 import com.scripturepath.app.ui.components.BibleJourneyMapCard
+import com.scripturepath.app.ui.components.FiveQuestionChallengeSheet
 import com.scripturepath.app.ui.components.JourneyEraNode
+import com.scripturepath.app.ui.components.MemoryVerseFlashcardSheet
 import com.scripturepath.app.viewmodel.DailyRecallItem
 import com.scripturepath.app.viewmodel.TodayViewModel
 
@@ -76,6 +80,8 @@ fun TodayScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
     var showPlansSheet by remember { mutableStateOf(false) }
+    var showChallengeSheet by remember { mutableStateOf(false) }
+    var showFlashcardsSheet by remember { mutableStateOf(false) }
     val goalSeconds = (state.dailyGoalMinutes * 60).coerceAtLeast(60)
     val rawProgress = (state.todaySeconds.toFloat() / goalSeconds.toFloat()).coerceIn(0f, 1f)
     val progress by animateFloatAsState(
@@ -214,6 +220,17 @@ fun TodayScreen(
                 }
             }
         }
+    }
+
+    if (showChallengeSheet) {
+        FiveQuestionChallengeSheet(onDismiss = { showChallengeSheet = false })
+    }
+
+    if (showFlashcardsSheet) {
+        MemoryVerseFlashcardSheet(
+            onDismiss = { showFlashcardsSheet = false },
+            onOpenHero = onOpenCharacter
+        )
     }
 
     LazyColumn(
@@ -396,6 +413,31 @@ fun TodayScreen(
                     recall = recall,
                     onReviewHero = { onOpenCharacter(recall.heroId) }
                 )
+            }
+        }
+
+        // Quick Study Tools Row (5-Question Challenge & Memory Verse Flashcards)
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                FilledTonalButton(
+                    onClick = { showChallengeSheet = true },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(Icons.Default.Quiz, contentDescription = null)
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("5-Q Challenge")
+                }
+                FilledTonalButton(
+                    onClick = { showFlashcardsSheet = true },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(Icons.Default.Style, contentDescription = null)
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Flashcards")
+                }
             }
         }
 

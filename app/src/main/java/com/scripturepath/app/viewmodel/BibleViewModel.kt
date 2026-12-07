@@ -29,6 +29,7 @@ data class BibleUiState(
     val selectedBook: BibleBookInfo = BibleCatalog.books.first(),
     val selectedChapter: Int = 1,
     val translationCode: String = "web",
+    val ttsSpeechRate: Float = 1.0f,
     val verses: List<VerseItem> = emptyList(),
     val translationName: String = "World English Bible",
     val isLoading: Boolean = false,
@@ -69,7 +70,12 @@ class BibleViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             prefs.settingsFlow.collect { settings ->
                 val prevTrans = _uiState.value.translationCode
-                _uiState.update { it.copy(translationCode = settings.bibleTranslation) }
+                _uiState.update {
+                    it.copy(
+                        translationCode = settings.bibleTranslation,
+                        ttsSpeechRate = settings.ttsSpeechRate
+                    )
+                }
                 if (!initialized || prevTrans != settings.bibleTranslation) {
                     initialized = true
                     loadChapter(

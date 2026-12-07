@@ -59,6 +59,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.scripturepath.app.data.learning.BibleBookOverviewCatalog
 import com.scripturepath.app.data.learning.ReadingPlansCatalog
 import com.scripturepath.app.ui.components.LiveReadingTimerPill
 import com.scripturepath.app.ui.components.VerseCard
@@ -448,6 +449,31 @@ fun BibleBrowserScreen(
                         contentPadding = PaddingValues(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
+                        val overview = BibleBookOverviewCatalog.forBook(state.selectedBook.name)
+                        if (overview != null) {
+                            item(key = "overview_${overview.bookName}") {
+                                Card(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(14.dp),
+                                    colors = CardDefaults.cardColors(
+                                        containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
+                                    )
+                                ) {
+                                    Column(modifier = Modifier.padding(14.dp)) {
+                                        Text(
+                                            text = "About ${overview.bookName} • ${overview.category} • Key Verse: ${overview.keyVerseRef}",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        Text(
+                                            text = overview.bigIdea,
+                                            style = MaterialTheme.typography.bodyMedium
+                                        )
+                                    }
+                                }
+                            }
+                        }
                         item {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -467,6 +493,7 @@ fun BibleBrowserScreen(
                                                     tts.stop()
                                                     isSpeaking = false
                                                 } else {
+                                                    tts.setSpeechRate(state.ttsSpeechRate)
                                                     val header = "${state.selectedBook.name}, chapter ${state.selectedChapter}."
                                                     tts.speak(header, TextToSpeech.QUEUE_FLUSH, null, "bible_header")
                                                     state.verses.forEachIndexed { idx, v ->

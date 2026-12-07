@@ -26,7 +26,8 @@ data class UserSettings(
     val reminderHour: Int = 19,
     val reminderMinute: Int = 0,
     val bibleTranslation: String = "web",
-    val activePlanId: String = "genesis_to_revelation"
+    val activePlanId: String = "genesis_to_revelation",
+    val ttsSpeechRate: Float = 1.0f
 )
 
 class UserPreferences(private val context: Context) {
@@ -40,6 +41,7 @@ class UserPreferences(private val context: Context) {
         val REMINDER_MINUTE = intPreferencesKey("reminder_minute")
         val BIBLE_TRANSLATION = stringPreferencesKey("bible_translation")
         val ACTIVE_PLAN_ID = stringPreferencesKey("active_plan_id")
+        val TTS_SPEECH_RATE = floatPreferencesKey("tts_speech_rate")
     }
 
     val settingsFlow: Flow<UserSettings> = context.dataStore.data.map { prefs ->
@@ -53,7 +55,8 @@ class UserPreferences(private val context: Context) {
             reminderHour = prefs[Keys.REMINDER_HOUR] ?: 19,
             reminderMinute = prefs[Keys.REMINDER_MINUTE] ?: 0,
             bibleTranslation = prefs[Keys.BIBLE_TRANSLATION] ?: "web",
-            activePlanId = prefs[Keys.ACTIVE_PLAN_ID] ?: "genesis_to_revelation"
+            activePlanId = prefs[Keys.ACTIVE_PLAN_ID] ?: "genesis_to_revelation",
+            ttsSpeechRate = prefs[Keys.TTS_SPEECH_RATE] ?: 1.0f
         )
     }
 
@@ -87,5 +90,9 @@ class UserPreferences(private val context: Context) {
 
     suspend fun setActivePlanId(planId: String) {
         context.dataStore.edit { it[Keys.ACTIVE_PLAN_ID] = planId }
+    }
+
+    suspend fun setTtsSpeechRate(rate: Float) {
+        context.dataStore.edit { it[Keys.TTS_SPEECH_RATE] = rate.coerceIn(0.75f, 1.5f) }
     }
 }
