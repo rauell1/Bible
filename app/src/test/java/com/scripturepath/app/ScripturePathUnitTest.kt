@@ -1,6 +1,10 @@
 package com.scripturepath.app
 
+import com.scripturepath.app.data.backup.BackupBookmark
+import com.scripturepath.app.data.backup.JourneyBackupManager
+import com.scripturepath.app.data.backup.JourneyBackupPayload
 import com.scripturepath.app.data.db.BibleCharacterSeed
+import com.scripturepath.app.data.learning.BibleBookOverviewCatalog
 import com.scripturepath.app.data.learning.HeroLearningCatalog
 import com.scripturepath.app.data.learning.ReadingPlansCatalog
 import com.scripturepath.app.data.repository.StreakCalculator
@@ -157,5 +161,31 @@ class ScripturePathUnitTest {
         assertEquals("SKY", VerseHighlightPalette.nextColor("MINT"))
         assertEquals("ROSE", VerseHighlightPalette.nextColor("SKY"))
         assertEquals(null, VerseHighlightPalette.nextColor("ROSE"))
+    }
+
+    @Test
+    fun all66BibleBooksHaveOverviewsAndBackupRoundTrips() {
+        assertEquals(66, BibleBookOverviewCatalog.all.size)
+        BibleCatalog.books.forEach { book ->
+            val overview = BibleBookOverviewCatalog.forBook(book.name)
+            assertTrue("Missing overview for ${book.name}", overview != null)
+            val ov = overview!!
+            assertTrue(ov.category.isNotBlank())
+            assertTrue(ov.bigIdea.isNotBlank())
+            assertTrue(ov.keyVerseRef.isNotBlank())
+            val text = "${ov.bookName} ${ov.category} ${ov.bigIdea} ${ov.keyVerseRef}"
+            assertFalse("Em dash in ${book.name}", text.contains('\u2014'))
+            assertFalse("En dash in ${book.name}", text.contains('\u2013'))
+        }
+
+        val sample = JourneyBackupPayload(
+            completedHeroIds = listOf(1, 13, 23),
+            bookmarks = listOf(BackupBookmark("John 3:16", "For God so loved the world..."))
+        )
+        val encoded = JourneyBackupManager.encodePayload(sample)
+        val decoded = JourneyBackupManager.decodePayload(encoded)
+        assertEquals(listOf(1, 13, 23), decoded.completedHeroIds)
+        assertEquals(1, decoded.bookmarks.size)
+        assertEquals("John 3:16", decoded.bookmarks.first().reference)
     }
 }

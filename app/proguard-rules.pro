@@ -8,6 +8,7 @@
     kotlinx.serialization.KSerializer serializer(...);
 }
 -keep,includedescriptorclasses class com.scripturepath.app.data.remote.**$$serializer { *; }
+-keep,includedescriptorclasses class com.scripturepath.app.data.backup.**$$serializer { *; }
 -keep,includedescriptorclasses class com.scripturepath.app.updater.**$$serializer { *; }
 -keepclassmembers class com.scripturepath.app.** {
     *** Companion;

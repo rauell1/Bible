@@ -1,9 +1,11 @@
 package com.scripturepath.app.viewmodel
 
 import android.app.Application
+import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.scripturepath.app.ScripturePathApp
+import com.scripturepath.app.data.backup.JourneyBackupManager
 import com.scripturepath.app.data.db.BookmarkEntity
 import com.scripturepath.app.data.db.CharacterEntity
 import com.scripturepath.app.data.db.DailySecondsRow
@@ -165,6 +167,42 @@ class MilestonesViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch {
             prefs.setBibleTranslation(code)
             snackbarMessage.value = "Bible translation updated to ${code.uppercase()}"
+        }
+    }
+
+    fun setTtsSpeechRate(rate: Float) {
+        viewModelScope.launch {
+            prefs.setTtsSpeechRate(rate)
+            snackbarMessage.value = "Read-aloud speed set to ${rate}x"
+        }
+    }
+
+    fun exportBackupToUri(uri: Uri) {
+        viewModelScope.launch {
+            runCatching {
+                val payloadJson = JourneyBackupManager.exportToJson(app.database)
+                app.contentResolver.openOutputStream(uri)?.use { out ->
+                    out.write(payloadJson.toByteArray(Charsets.UTF_8))
+                } ?: error("Could not open backup destination")
+            }.onSuccess {
+                snackbarMessage.value = "Full backup saved successfully!"
+            }.onFailure { err ->
+                snackbarMessage.value = "Backup failed: ${err.localizedMessage ?: "Unknown error"}"
+            }
+        }
+    }
+
+    fun importBackupFromUri(uri: Uri) {
+        viewModelScope.launch {
+            runCatching {
+                val raw = app.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                    ?: error("Could not read backup file")
+                JourneyBackupManager.importFromJson(app.database, raw).getOrThrow()
+            }.onSuccess { summary ->
+                snackbarMessage.value = summary
+            }.onFailure { err ->
+                snackbarMessage.value = "Restore failed: ${err.localizedMessage ?: "Invalid backup file"}"
+            }
         }
     }
 

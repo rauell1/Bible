@@ -83,6 +83,22 @@ fun MilestonesScreen(
         viewModel.setReminderEnabled(granted)
     }
 
+    val createBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            viewModel.exportBackupToUri(uri)
+        }
+    }
+
+    val openBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            viewModel.importBackupFromUri(uri)
+        }
+    }
+
     LaunchedEffect(state.snackbarMessage) {
         state.snackbarMessage?.let { msg ->
             snackbarHostState.showSnackbar(msg)
@@ -301,6 +317,22 @@ fun MilestonesScreen(
 
                         Spacer(modifier = Modifier.height(8.dp))
 
+                        Text(
+                            text = "Read-Aloud Audio Speed",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(0.8f to "0.8x", 1.0f to "1.0x", 1.25f to "1.25x").forEach { (rate, label) ->
+                                FilterChip(
+                                    selected = kotlin.math.abs(state.settings.ttsSpeechRate - rate) < 0.05f,
+                                    onClick = { viewModel.setTtsSpeechRate(rate) },
+                                    label = { Text(label) }
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -500,23 +532,42 @@ fun MilestonesScreen(
                 }
             }
 
-            // Export & Share Study Journal
+            // Backup, Restore & Export Study Journal
             item {
-                OutlinedButton(
-                    onClick = {
-                        val exportText = viewModel.buildStudyJournalExportText()
-                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                            type = "text/plain"
-                            putExtra(Intent.EXTRA_SUBJECT, "My ScripturePath Study Journal")
-                            putExtra(Intent.EXTRA_TEXT, exportText)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = { createBackupLauncher.launch("scripturepath-backup.json") },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("Save Backup")
                         }
-                        context.startActivity(Intent.createChooser(shareIntent, "Export Study Journal"))
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(Icons.Default.Share, contentDescription = null)
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Export & Share Study Journal")
+                        OutlinedButton(
+                            onClick = { openBackupLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("Restore Backup")
+                        }
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            val exportText = viewModel.buildStudyJournalExportText()
+                            val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_SUBJECT, "My ScripturePath Study Journal")
+                                putExtra(Intent.EXTRA_TEXT, exportText)
+                            }
+                            context.startActivity(Intent.createChooser(shareIntent, "Export Study Journal"))
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.Share, contentDescription = null)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Export & Share Study Journal")
+                    }
                 }
             }
 
