@@ -4,6 +4,7 @@
 [![Latest Release](https://img.shields.io/github/v/release/rauell1/Bible?label=Download%20APK&color=2ea44f)](https://github.com/rauell1/Bible/releases/latest)
 [![Android API](https://img.shields.io/badge/Android-7.0%2B%20(API%2024%20to%2035)-3DDC84?logo=android&logoColor=white)](https://github.com/rauell1/Bible/releases/latest)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 **ScripturePath** is an offline-capable Android Bible & Character Story companion built with **Kotlin, Jetpack Compose (Material 3), Room Database, and WorkManager**.
 
@@ -114,3 +115,10 @@ gradle assembleRelease -PversionName=1.2.0 -PversionCode=10200
 ```
 
 CI runs automatically on every push and pull request to `main` via `.github/workflows/ci.yml` (`testDebugUnitTest`, `assembleDebug`, and `lintDebug`).
+
+---
+
+## License
+
+This project is licensed under the **MIT License**. See [LICENSE](LICENSE) for full details.
+Scripture quotations fetched by the app use public-domain translations (World English Bible, Bible in Basic English, and King James Version).
